@@ -78,6 +78,9 @@ mise install
 pnpm install
 pnpm exec wrangler login
 
+# tạo database, một lần (chọn "No" khi được hỏi có thêm vào wrangler.jsonc không)
+pnpm exec wrangler d1 create linkstead
+
 # build giao diện, chạy migration và deploy
 pnpm run deploy
 
@@ -85,8 +88,10 @@ pnpm run deploy
 pnpm exec wrangler secret put BOOTSTRAP_TOKEN
 ```
 
-Ở lần deploy đầu, wrangler tự tạo database và bucket ghi trong `wrangler.jsonc`. Hãy gõ
-`pnpm run deploy`: `pnpm deploy` là một lệnh khác có sẵn của pnpm.
+Database phải có trước lần deploy đầu, vì `pnpm run deploy` chạy migration trước rồi mới deploy.
+Binding `DB` đã có sẵn trong `wrangler.jsonc` và wrangler tìm database theo tên, nên không cần thêm
+id. Bucket thì tự tạo ở lần deploy đầu. Hãy gõ `pnpm run deploy`: `pnpm deploy` là một lệnh khác có
+sẵn của pnpm.
 
 ### Chạy trên máy
 
@@ -138,7 +143,7 @@ BOOTSTRAP_TOKEN=ma-thiet-lap-ngau-nhien-va-dai
 
 | Binding | Loại | Mô tả |
 | --- | --- | --- |
-| `DB` | Database D1 | Mọi dữ liệu của hệ thống. Tự tạo ở lần deploy đầu. |
+| `DB` | Database D1 | Mọi dữ liệu của hệ thống. Nút Deploy tự tạo; deploy bằng tay thì tạo bằng `wrangler d1 create linkstead`. |
 | `LOGOS` | Bucket R2 | File logo cho QR và giao diện. Tự tạo ở lần deploy đầu. Thiếu nó hệ thống vẫn chạy, chỉ không có logo. |
 | `ASSETS` | Static assets | Giao diện quản trị đã build, phục vụ ở `/app`. |
 | `VISIT_EVENTS` | Dataset Analytics Engine | Tùy chọn. Mặc định đang được comment; xem [Analytics Engine](#bật-analytics-engine-tùy-chọn). |

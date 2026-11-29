@@ -6,12 +6,16 @@
   "name": "linkstead",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true
+  },
   // The daily safety check of every Target (`src/worker/safety.ts`), in UTC; and every quarter-hour,
   // the rollup of Visits from Analytics Engine into D1 (`src/worker/rollup.ts`), which does
   // nothing unless Analytics Engine is set up. Keep the second exactly as written: the Worker
   // tells the two apart by it.
-  "triggers": { "crons": ["17 3 * * *", "*/15 * * * *"] },
+  "triggers": {
+    "crons": ["17 3 * * *", "*/15 * * * *"]
+  },
   "assets": {
     // The built UI: `dist/client/app/**`, so its files are served under `/app`.
     "directory": "./dist/client",
@@ -24,12 +28,18 @@
   // below and set CF_ACCOUNT_ID (a var) and CF_API_TOKEN (a secret, Account Analytics Read):
   //   "analytics_engine_datasets": [{ "binding": "VISIT_EVENTS", "dataset": "linkstead_visits" }],
   // Logo files, for QR and for the UI. Created on the first deploy if it does not exist.
-  "r2_buckets": [{ "binding": "LOGOS", "bucket_name": "linkstead-logos" }],
+  "r2_buckets": [
+    {
+      "binding": "LOGOS",
+      "bucket_name": "linkstead-logos"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
-      // No `database_id`: wrangler creates the database on the first deploy and fills it in. An
-      // installation that already has one puts its id here.
+      // No `database_id`: wrangler finds the database by its name. Deploying by hand, create it once
+      // with `wrangler d1 create linkstead` - `pnpm run deploy` migrates before it deploys, so it
+      // must exist first. An installation that already has one puts its name and id here.
       "database_name": "linkstead",
       "migrations_dir": "migrations"
     }

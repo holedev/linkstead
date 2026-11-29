@@ -84,6 +84,9 @@ mise install
 pnpm install
 pnpm exec wrangler login
 
+# create the database, once (answer "No" when asked to add it to wrangler.jsonc)
+pnpm exec wrangler d1 create linkstead
+
 # build the UI, apply migrations and deploy
 pnpm run deploy
 
@@ -91,7 +94,9 @@ pnpm run deploy
 pnpm exec wrangler secret put BOOTSTRAP_TOKEN
 ```
 
-On the first deploy, wrangler creates the database and the bucket named in `wrangler.jsonc`. Use
+The database must exist before the first deploy, because `pnpm run deploy` applies the migrations
+before it deploys. The binding `DB` is already in `wrangler.jsonc` and wrangler finds the database
+by its name, so no id needs adding. The bucket is created on the first deploy. Use
 `pnpm run deploy`: `pnpm deploy` is a different, built-in pnpm command.
 
 To keep your own configuration (another Worker name, an existing database, a cron at another hour),
@@ -149,7 +154,7 @@ BOOTSTRAP_TOKEN=your-long-random-setup-code
 
 | Binding | Type | Description |
 | --- | --- | --- |
-| `DB` | D1 database | Everything the system keeps. Created on the first deploy. |
+| `DB` | D1 database | Everything the system keeps. Created by the Deploy button, or by hand with `wrangler d1 create linkstead`. |
 | `LOGOS` | R2 bucket | Logo files for QR codes and the UI. Created on the first deploy. Without it, the system runs without logos. |
 | `ASSETS` | Static assets | The built admin UI, served under `/app`. |
 | `VISIT_EVENTS` | Analytics Engine dataset | Optional. Commented out by default; see [Analytics Engine](#turn-on-analytics-engine-optional). |
