@@ -1,0 +1,39 @@
+<svg aria-hidden="true" class="ls-art ls-safety" fill="none" height="360" viewBox="0 0 480 360" width="480" xmlns="http://www.w3.org/2000/svg"><style>
+svg{--surface:#fff;--text:#0f1b2d;--muted:#5a6a80;--border:#e1e7ef;--code:#eef2f7;--brand:#0f766e;--brand-ink:#fff;--brand-soft:#e7f1f1;--ok:#15803d;--ok-soft:#e3f4e8;--danger:#b42318;--danger-soft:#fde8e6}
+@media (prefers-color-scheme:dark){svg{--surface:#111a2b;--text:#e6ecf5;--muted:#9babc0;--border:#223049;--code:#0d1626;--brand:#87bbb7;--brand-ink:#0b1220;--brand-soft:#0c3037;--ok:#7ad69a;--ok-soft:#10301d;--danger:#ff8a80;--danger-soft:#3a1614}}
+
+.ls-art text{font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.ls-art .ls-mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+.ls-art .ls-b{font-weight:700}
+.ls-art .ls-sb{font-weight:600}
+.ls-art .ls-u{text-decoration:underline}
+.ls-art .ls-card{fill:var(--surface);stroke:var(--border);stroke-width:1.5}
+.ls-art .ls-card-brand{fill:var(--surface);stroke:var(--brand);stroke-width:2}
+.ls-art .ls-shadow{fill:var(--text);opacity:.07}
+.ls-art .ls-glow{fill:var(--brand);opacity:.1}
+.ls-art .ls-brand{fill:var(--brand)}
+.ls-art .ls-soft{fill:var(--brand-soft)}
+.ls-art .ls-ink{fill:var(--text)}
+.ls-art .ls-muted{fill:var(--muted)}
+.ls-art .ls-faint{fill:var(--border)}
+.ls-art .ls-code{fill:var(--code)}
+.ls-art .ls-surface{fill:var(--surface)}
+.ls-art .ls-on-brand{fill:var(--brand-ink)}
+.ls-art .ls-ok{fill:var(--ok)}
+.ls-art .ls-ok-soft{fill:var(--ok-soft)}
+.ls-art .ls-danger{fill:var(--danger)}
+.ls-art .ls-danger-soft{fill:var(--danger-soft)}
+.ls-art .ls-paper{fill:#fff}
+.ls-art .ls-qr-ink{fill:#0f1b2d}
+.ls-art .ls-dim{opacity:.5}
+.ls-art .ls-line,.ls-art .ls-line-brand,.ls-art .ls-line-muted,.ls-art .ls-line-danger,.ls-art .ls-line-ok,.ls-art .ls-line-on-brand{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5}
+.ls-art .ls-line{stroke:var(--border)}
+.ls-art .ls-line-brand{stroke:var(--brand)}
+.ls-art .ls-line-muted{stroke:var(--muted)}
+.ls-art .ls-line-danger{stroke:var(--danger);stroke-width:3}
+.ls-art .ls-line-ok{stroke:var(--ok)}
+.ls-art .ls-line-on-brand{stroke:var(--brand-ink)}
+.ls-art .ls-bold{stroke-width:9}
+.ls-art .ls-dash{stroke-dasharray:6 8}
+.ls-art .ls-shield{fill:var(--brand-soft);stroke:var(--brand);stroke-width:3;stroke-linejoin:round}
+</style><circle class="ls-glow" cx="240" cy="170" r="150"></circle><g class="ls-spin"><circle class="ls-line-brand ls-dim" cx="150" cy="170" r="124" stroke-dasharray="540 240"></circle><path class="ls-line-brand" d="M140 38l12 8-12 8"></path></g><path class="ls-shield" d="M150 68L222 94V160C222 212 190 246 150 264C110 246 78 212 78 160V94Z"></path><path class="ls-line-brand ls-bold" d="M120 164l22 22 40-44"></path><rect class="ls-soft" height="32" rx="16" width="200" x="50" y="304"></rect><text class="ls-brand ls-b" font-size="12" text-anchor="middle" x="150" y="325">Kiểm tra lại mỗi ngày</text><rect class="ls-shadow" height="212" rx="16" width="180" x="280" y="50"></rect><rect class="ls-card" height="212" rx="16" width="180" x="280" y="44"></rect><rect class="ls-danger-soft" height="96" rx="10" width="156" x="292" y="56"></rect><path class="ls-line-danger" d="M316 66l14 26h-28zM316 76v6M316 87v.5"></path><text class="ls-danger ls-b" font-size="13" x="302" y="118">Trang đích có thể</text><text class="ls-danger ls-b" font-size="13" x="302" y="136">không an toàn</text><text class="ls-muted" font-size="11" x="292" y="176">Bị Safe Browsing liệt kê</text><rect class="ls-code" height="26" rx="8" width="156" x="292" y="188"></rect><text class="ls-ink ls-mono" font-size="10.5" x="300" y="205">bad.example/login</text><text class="ls-brand ls-sb ls-u" font-size="12" x="292" y="238">Vẫn tiếp tục</text></svg>

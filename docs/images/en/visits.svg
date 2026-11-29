@@ -1,0 +1,39 @@
+<svg aria-hidden="true" class="ls-art ls-visits" fill="none" height="360" viewBox="0 0 480 360" width="480" xmlns="http://www.w3.org/2000/svg"><style>
+svg{--surface:#fff;--text:#0f1b2d;--muted:#5a6a80;--border:#e1e7ef;--code:#eef2f7;--brand:#0f766e;--brand-ink:#fff;--brand-soft:#e7f1f1;--ok:#15803d;--ok-soft:#e3f4e8;--danger:#b42318;--danger-soft:#fde8e6}
+@media (prefers-color-scheme:dark){svg{--surface:#111a2b;--text:#e6ecf5;--muted:#9babc0;--border:#223049;--code:#0d1626;--brand:#87bbb7;--brand-ink:#0b1220;--brand-soft:#0c3037;--ok:#7ad69a;--ok-soft:#10301d;--danger:#ff8a80;--danger-soft:#3a1614}}
+
+.ls-art text{font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.ls-art .ls-mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+.ls-art .ls-b{font-weight:700}
+.ls-art .ls-sb{font-weight:600}
+.ls-art .ls-u{text-decoration:underline}
+.ls-art .ls-card{fill:var(--surface);stroke:var(--border);stroke-width:1.5}
+.ls-art .ls-card-brand{fill:var(--surface);stroke:var(--brand);stroke-width:2}
+.ls-art .ls-shadow{fill:var(--text);opacity:.07}
+.ls-art .ls-glow{fill:var(--brand);opacity:.1}
+.ls-art .ls-brand{fill:var(--brand)}
+.ls-art .ls-soft{fill:var(--brand-soft)}
+.ls-art .ls-ink{fill:var(--text)}
+.ls-art .ls-muted{fill:var(--muted)}
+.ls-art .ls-faint{fill:var(--border)}
+.ls-art .ls-code{fill:var(--code)}
+.ls-art .ls-surface{fill:var(--surface)}
+.ls-art .ls-on-brand{fill:var(--brand-ink)}
+.ls-art .ls-ok{fill:var(--ok)}
+.ls-art .ls-ok-soft{fill:var(--ok-soft)}
+.ls-art .ls-danger{fill:var(--danger)}
+.ls-art .ls-danger-soft{fill:var(--danger-soft)}
+.ls-art .ls-paper{fill:#fff}
+.ls-art .ls-qr-ink{fill:#0f1b2d}
+.ls-art .ls-dim{opacity:.5}
+.ls-art .ls-line,.ls-art .ls-line-brand,.ls-art .ls-line-muted,.ls-art .ls-line-danger,.ls-art .ls-line-ok,.ls-art .ls-line-on-brand{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5}
+.ls-art .ls-line{stroke:var(--border)}
+.ls-art .ls-line-brand{stroke:var(--brand)}
+.ls-art .ls-line-muted{stroke:var(--muted)}
+.ls-art .ls-line-danger{stroke:var(--danger);stroke-width:3}
+.ls-art .ls-line-ok{stroke:var(--ok)}
+.ls-art .ls-line-on-brand{stroke:var(--brand-ink)}
+.ls-art .ls-bold{stroke-width:9}
+.ls-art .ls-dash{stroke-dasharray:6 8}
+.ls-art .ls-shield{fill:var(--brand-soft);stroke:var(--brand);stroke-width:3;stroke-linejoin:round}
+</style><circle class="ls-glow" cx="240" cy="170" r="150"></circle><rect class="ls-shadow" height="320" rx="20" width="432" x="24" y="26"></rect><rect class="ls-card" height="320" rx="20" width="432" x="24" y="20"></rect><text class="ls-muted ls-sb" font-size="11" x="48" y="48">Visits · 30 days</text><text class="ls-ink ls-b" font-size="28" x="48" y="82">1,284</text><rect class="ls-ok-soft" height="28" rx="14" width="128" x="304" y="34"></rect><path class="ls-line-ok" d="M316 48s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM317 40l18 16"></path><text class="ls-ok ls-sb" font-size="12" x="344" y="52.5">No IP stored</text><rect class="ls-brand ls-bar" height="30" opacity="0.35" rx="5" width="22" x="48" y="166"></rect><rect class="ls-brand ls-bar" height="42" opacity="0.41" rx="5" width="22" x="81" y="154"></rect><rect class="ls-brand ls-bar" height="34" opacity="0.47" rx="5" width="22" x="114" y="162"></rect><rect class="ls-brand ls-bar" height="52" opacity="0.53" rx="5" width="22" x="147" y="144"></rect><rect class="ls-brand ls-bar" height="46" opacity="0.59" rx="5" width="22" x="180" y="150"></rect><rect class="ls-brand ls-bar" height="64" opacity="0.65" rx="5" width="22" x="213" y="132"></rect><rect class="ls-brand ls-bar" height="58" opacity="0.71" rx="5" width="22" x="246" y="138"></rect><rect class="ls-brand ls-bar" height="78" opacity="0.77" rx="5" width="22" x="279" y="118"></rect><rect class="ls-brand ls-bar" height="70" opacity="0.83" rx="5" width="22" x="312" y="126"></rect><rect class="ls-brand ls-bar" height="88" opacity="0.89" rx="5" width="22" x="345" y="108"></rect><rect class="ls-brand ls-bar" height="76" opacity="0.95" rx="5" width="22" x="378" y="120"></rect><rect class="ls-brand ls-bar" height="96" opacity="1.01" rx="5" width="22" x="411" y="100"></rect><path class="ls-line" d="M40 197H440"></path><g><text class="ls-ink" font-size="12" x="48" y="225">Vietnam</text><rect class="ls-code" height="10" rx="5" width="110" x="150" y="216"></rect><rect class="ls-brand ls-bar-x" height="10" rx="5" width="96" x="150" y="216"></rect></g><g><text class="ls-ink" font-size="12" x="48" y="251">Japan</text><rect class="ls-code" height="10" rx="5" width="110" x="150" y="242"></rect><rect class="ls-brand ls-bar-x" height="10" rx="5" width="60" x="150" y="242"></rect></g><g><text class="ls-ink" font-size="12" x="48" y="277">United States</text><rect class="ls-code" height="10" rx="5" width="110" x="150" y="268"></rect><rect class="ls-brand ls-bar-x" height="10" rx="5" width="32" x="150" y="268"></rect></g><rect class="ls-soft" height="110" rx="12" width="74" x="284" y="210"></rect><rect class="ls-line-brand" height="32" rx="4" width="20" x="311" y="224"></rect><text class="ls-brand ls-b" font-size="18" text-anchor="middle" x="321" y="284">78%</text><text class="ls-muted" font-size="10.5" text-anchor="middle" x="321" y="304">Phone</text><rect class="ls-code" height="110" rx="12" width="74" x="366" y="210"></rect><rect class="ls-line-muted" height="22" rx="3" width="32" x="387" y="228"></rect><path class="ls-line-muted" d="M381 256H425"></path><text class="ls-ink ls-b" font-size="18" text-anchor="middle" x="403" y="284">22%</text><text class="ls-muted" font-size="10.5" text-anchor="middle" x="403" y="304">Computer</text></svg>

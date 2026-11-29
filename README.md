@@ -11,14 +11,14 @@ the right place when the page it points to moves next year.
 **English** · [Tiếng Việt](README.vi.md)
 
 <p align="center">
-  <img src="docs/images/hero.svg" width="620" alt="A link printed on a poster is opened on a phone, and leads to its new destination">
+  <img src="docs/images/en/hero.svg" width="620" alt="A link printed on a poster is opened on a phone, and leads to its new destination">
 </p>
 
 ## ✨ Features
 
 ### Change where it leads, with care
 
-<img src="docs/images/target-change.svg" width="420" align="right" alt="Changing a destination: the old one crossed out, the new one confirmed, and who did it kept below">
+<img src="docs/images/en/target-change.svg" width="420" align="right" alt="Changing a destination: the old one crossed out, the new one confirmed, and who did it kept below">
 
 - **Permanent links**: Every link has a Link Code (`/conference-2027`) that never changes. A deleted
   link keeps its code, so a printed QR never leads somewhere new by accident; only a system
@@ -34,7 +34,7 @@ the right place when the page it points to moves next year.
 
 ### QR codes with a logo
 
-<img src="docs/images/qr.svg" width="420" align="right" alt="The same QR drawn in squares and in dots, each with a logo in the middle">
+<img src="docs/images/en/qr.svg" width="420" align="right" alt="The same QR drawn in squares and in dots, each with a logo in the middle">
 
 - A QR carries the link, never the destination, so it can be printed before the destination is
   final.
@@ -46,7 +46,7 @@ the right place when the page it points to moves next year.
 
 ### Owned by units, not people
 
-<img src="docs/images/units.svg" width="420" align="right" alt="A unit owns its links and its API key, while the people around it come and go">
+<img src="docs/images/en/units.svg" width="420" align="right" alt="A unit owns its links and its API key, while the people around it come and go">
 
 - **Units**: Links belong to units (a department, a journal, an office), so they stay when the
   person who made them leaves. Units sort their links into groups.
@@ -57,7 +57,7 @@ the right place when the page it points to moves next year.
 
 ### Visits, without watching visitors
 
-<img src="docs/images/visits.svg" width="420" align="right" alt="Visits by day, by country and by device, with a mark that no visitor is identified">
+<img src="docs/images/en/visits.svg" width="420" align="right" alt="Visits by day, by country and by device, with a mark that no visitor is identified">
 
 - Visits are counted per link per day, by country, referring site, device and browser.
 - Nothing that identifies a visitor is kept: no IP address, no user agent. Preview bots from chat
@@ -67,7 +67,7 @@ the right place when the page it points to moves next year.
 
 ### Checked for safety
 
-<img src="docs/images/safety.svg" width="420" align="right" alt="A shield checked again every day, and the warning page a listed destination gives">
+<img src="docs/images/en/safety.svg" width="420" align="right" alt="A shield checked again every day, and the warning page a listed destination gives">
 
 - Destinations listed by Google Safe Browsing as phishing or malware are refused, and every
   destination is checked again daily.
@@ -83,8 +83,9 @@ the right place when the page it points to moves next year.
 - **Your data stays yours**: Units download their data as CSV. A system administrator can export
   everything to a file that another installation can import.
 - **Your organization's own**: The name, colour, logo, email domains, language (English or
-  Vietnamese) and time zone are set in the UI. The page at `/` that introduces your links takes your
-  colour and language.
+  Vietnamese) and time zone are set in the UI. The pages visitors meet - the introduction at `/`,
+  notices, the password page - take your colour and speak the visitor's language: the one their
+  browser asks for, else yours, with a switch to the other.
 
 ## ⚖️ Comparison
 
@@ -404,8 +405,8 @@ pnpm lint:check    # Biome
 pnpm docs:images   # redraw docs/images from src/worker/illustrations.tsx
 ```
 
-The pictures in this README are the ones the page at `/` draws, exported in the default colour. A
-test fails when they are out of date.
+The pictures in this README are the ones the page at `/` draws, exported in the default colour and
+in each language (`docs/images/en`, `docs/images/vi`). A test fails when they are out of date.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org), checked by commitlint.
 Staged files are formatted and linted before each commit.

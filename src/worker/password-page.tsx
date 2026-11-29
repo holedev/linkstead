@@ -1,8 +1,8 @@
 import { raw } from "hono/html";
 import type { Preview } from "../domain/preview";
 import { shownAddress } from "./notice";
-import { AlsoEnglish, ArrowRightIcon, Footer, Icon, pair, type Site, TopBand, VisitorPage } from "./visitor-page";
-import { textsFor } from "./visitor-text";
+import { ArrowRightIcon, Footer, Icon, type Site, TopBand, VisitorPage } from "./visitor-page";
+import { textFor } from "./visitor-text";
 
 /**
  * What a visitor meets at a Link with a password (ADR-0006): the address they opened and one field.
@@ -74,7 +74,7 @@ const PasswordPage = ({
   preview: Preview;
   site: Site;
 }) => {
-  const { main, english } = textsFor(site.language);
+  const text = textFor(site.language).password;
   const error = state === "wrong" ? "wrong" : "tooMany";
   return (
     <VisitorPage
@@ -102,23 +102,18 @@ const PasswordPage = ({
           </div>
           <form class='stack' method='post'>
             <div>
-              <h1>{main.password.title}</h1>
-              {english ? <AlsoEnglish>{english.password.title}</AlsoEnglish> : null}
+              <h1>{text.title}</h1>
             </div>
             <code class='address'>{shownAddress(url)}</code>
-            <p class='muted'>
-              {main.password.enter}
-              {english ? <span lang='en'> {english.password.enter}</span> : null}
-            </p>
+            <p class='muted'>{text.enter}</p>
             {state === "ask" ? null : (
               <p class='error' role='alert'>
-                {main.password[error]}
-                {english ? <span lang='en'> {english.password[error]}</span> : null}
+                {text[error]}
               </p>
             )}
             <div>
               <label class='label' for='password'>
-                {pair(main.password.label, english?.password.label)}
+                {text.label}
               </label>
               <div class='field'>
                 <input
@@ -132,11 +127,11 @@ const PasswordPage = ({
                 />
                 {/* Shown once the script below runs: without it, there is nothing for the eye to do. */}
                 <button
-                  aria-label={pair(main.password.show, english?.password.show)}
+                  aria-label={text.show}
                   aria-pressed='false'
                   class='eye'
-                  data-hide={pair(main.password.hide, english?.password.hide)}
-                  data-show={pair(main.password.show, english?.password.show)}
+                  data-hide={text.hide}
+                  data-show={text.show}
                   hidden
                   type='button'
                 >
@@ -150,7 +145,7 @@ const PasswordPage = ({
               </div>
             </div>
             <button class='btn primary' type='submit'>
-              {pair(main.password.open, english?.password.open)}
+              {text.open}
               <ArrowRightIcon />
             </button>
           </form>

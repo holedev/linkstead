@@ -22,7 +22,8 @@ only what the platform needs: bindings, the cron, the Worker's name.
   address is accepted, since accounts are only ever made by someone inside (ADR-0003).
 - The admin UI speaks the Organization's language, one for the whole installation, from one
   dictionary per language. The pages visitors meet speak it too, with English beneath when it is
-  another: whoever scans a poster may read only one of them.
+  another: whoever scans a poster may read only one of them. (Superseded by ADR-0012: a visitor page
+  speaks the visitor's language, one at a time.)
 - Visits are counted by day in the Organization's IANA time zone, and an expiry is typed and shown
   on its clocks. Changing the zone does not move the days already counted.
 - Nothing about any organization is built in: no logo for QR (none until one is uploaded), no

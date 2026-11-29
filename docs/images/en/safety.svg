@@ -2,6 +2,11 @@
 svg{--surface:#fff;--text:#0f1b2d;--muted:#5a6a80;--border:#e1e7ef;--code:#eef2f7;--brand:#0f766e;--brand-ink:#fff;--brand-soft:#e7f1f1;--ok:#15803d;--ok-soft:#e3f4e8;--danger:#b42318;--danger-soft:#fde8e6}
 @media (prefers-color-scheme:dark){svg{--surface:#111a2b;--text:#e6ecf5;--muted:#9babc0;--border:#223049;--code:#0d1626;--brand:#87bbb7;--brand-ink:#0b1220;--brand-soft:#0c3037;--ok:#7ad69a;--ok-soft:#10301d;--danger:#ff8a80;--danger-soft:#3a1614}}
 
+.ls-art text{font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.ls-art .ls-mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+.ls-art .ls-b{font-weight:700}
+.ls-art .ls-sb{font-weight:600}
+.ls-art .ls-u{text-decoration:underline}
 .ls-art .ls-card{fill:var(--surface);stroke:var(--border);stroke-width:1.5}
 .ls-art .ls-card-brand{fill:var(--surface);stroke:var(--brand);stroke-width:2}
 .ls-art .ls-shadow{fill:var(--text);opacity:.07}
@@ -16,10 +21,11 @@ svg{--surface:#fff;--text:#0f1b2d;--muted:#5a6a80;--border:#e1e7ef;--code:#eef2f
 .ls-art .ls-on-brand{fill:var(--brand-ink)}
 .ls-art .ls-ok{fill:var(--ok)}
 .ls-art .ls-ok-soft{fill:var(--ok-soft)}
+.ls-art .ls-danger{fill:var(--danger)}
 .ls-art .ls-danger-soft{fill:var(--danger-soft)}
 .ls-art .ls-paper{fill:#fff}
 .ls-art .ls-qr-ink{fill:#0f1b2d}
-.ls-art .ls-dim{opacity:.45}
+.ls-art .ls-dim{opacity:.5}
 .ls-art .ls-line,.ls-art .ls-line-brand,.ls-art .ls-line-muted,.ls-art .ls-line-danger,.ls-art .ls-line-ok,.ls-art .ls-line-on-brand{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5}
 .ls-art .ls-line{stroke:var(--border)}
 .ls-art .ls-line-brand{stroke:var(--brand)}
@@ -30,4 +36,4 @@ svg{--surface:#fff;--text:#0f1b2d;--muted:#5a6a80;--border:#e1e7ef;--code:#eef2f
 .ls-art .ls-bold{stroke-width:9}
 .ls-art .ls-dash{stroke-dasharray:6 8}
 .ls-art .ls-shield{fill:var(--brand-soft);stroke:var(--brand);stroke-width:3;stroke-linejoin:round}
-</style><circle class="ls-glow" cx="240" cy="170" r="150"></circle><g class="ls-spin"><circle class="ls-line-brand ls-dim" cx="150" cy="180" r="128" stroke-dasharray="560 244"></circle><path class="ls-line-brand" d="M140 42l12 10-12 10"></path></g><path class="ls-shield" d="M150 78L222 104V170C222 222 190 256 150 274C110 256 78 222 78 170V104Z"></path><path class="ls-line-brand ls-bold" d="M120 174l22 22 40-44"></path><rect class="ls-shadow" height="200" rx="16" width="170" x="286" y="98"></rect><rect class="ls-card" height="200" rx="16" width="170" x="286" y="92"></rect><rect class="ls-danger-soft" height="56" rx="10" width="146" x="298" y="104"></rect><path class="ls-line-danger" d="M330 116l15 27h-30zM330 126v6M330 137v.5"></path><rect class="ls-muted ls-dim" height="8" rx="4" width="70" x="356" y="122"></rect><rect class="ls-faint" height="8" rx="4" width="130" x="298" y="174"></rect><rect class="ls-faint" height="8" rx="4" width="100" x="298" y="190"></rect><rect class="ls-faint" height="8" rx="4" width="116" x="298" y="206"></rect><rect class="ls-brand" height="24" rx="8" width="146" x="298" y="230"></rect><rect class="ls-on-brand" height="6" rx="3" width="60" x="341" y="239"></rect><rect class="ls-card" height="22" rx="8" width="146" x="298" y="260"></rect><rect class="ls-faint" height="6" rx="3" width="90" x="326" y="268"></rect></svg>
+</style><circle class="ls-glow" cx="240" cy="170" r="150"></circle><g class="ls-spin"><circle class="ls-line-brand ls-dim" cx="150" cy="170" r="124" stroke-dasharray="540 240"></circle><path class="ls-line-brand" d="M140 38l12 8-12 8"></path></g><path class="ls-shield" d="M150 68L222 94V160C222 212 190 246 150 264C110 246 78 212 78 160V94Z"></path><path class="ls-line-brand ls-bold" d="M120 164l22 22 40-44"></path><rect class="ls-soft" height="32" rx="16" width="200" x="50" y="304"></rect><text class="ls-brand ls-b" font-size="12" text-anchor="middle" x="150" y="325">Checked again every day</text><rect class="ls-shadow" height="212" rx="16" width="180" x="280" y="50"></rect><rect class="ls-card" height="212" rx="16" width="180" x="280" y="44"></rect><rect class="ls-danger-soft" height="96" rx="10" width="156" x="292" y="56"></rect><path class="ls-line-danger" d="M316 66l14 26h-28zM316 76v6M316 87v.5"></path><text class="ls-danger ls-b" font-size="13" x="302" y="118">The destination</text><text class="ls-danger ls-b" font-size="13" x="302" y="136">may be unsafe</text><text class="ls-muted" font-size="11" x="292" y="176">Listed by Safe Browsing</text><rect class="ls-code" height="26" rx="8" width="156" x="292" y="188"></rect><text class="ls-ink ls-mono" font-size="10.5" x="300" y="205">bad.example/login</text><text class="ls-brand ls-sb ls-u" font-size="12" x="292" y="238">Continue anyway</text></svg>

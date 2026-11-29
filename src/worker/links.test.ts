@@ -210,14 +210,13 @@ describe("opening a Link", () => {
     expect(await visits()).toEqual([]);
   });
 
-  it("shows the notice for an unknown code, in both languages, and never redirects", async () => {
+  it("shows the notice for an unknown code, in either language, and never redirects", async () => {
     const response = await h.client().get("/khong-co");
-    const body = await response.text();
 
     expect(response.status).toBe(404);
     expect(response.headers.get("location")).toBeNull();
-    expect(body).toContain("không tồn tại");
-    expect(body).toContain("does not exist");
+    expect(await response.text()).toContain("không tồn tại");
+    expect(await (await h.client().get("/khong-co?lang=en")).text()).toContain("does not exist");
   });
 
   it("says on the notice which address was opened, as text, and offers the introduction", async () => {
@@ -239,19 +238,29 @@ describe("opening a Link", () => {
     expect(body).not.toContain('name="robots"');
   });
 
-  it("speaks the Organization's language on a notice, with English beneath only when that is another", async () => {
+  it("speaks one language on a notice: the browser's when there is one for it, else the Organization's", async () => {
     const vietnamese = await (await h.client().get("/khong-co")).text();
     expect(vietnamese).toContain('<html lang="vi">');
     expect(vietnamese).toContain("Không tìm thấy liên kết");
-    expect(vietnamese).toContain("Link not found");
+    expect(vietnamese).not.toContain("Link not found");
+    expect(vietnamese).toContain('href="?lang=en"');
 
-    const admin = await h.signedInAdmin();
-    await admin.put("/api/admin/settings", { language: "en" });
-    const english = await (await h.client().get("/khong-co")).text();
+    const asked = await h.client().get("/khong-co", { headers: { "accept-language": "en-GB,en;q=0.9,vi;q=0.5" } });
+    const english = await asked.text();
+    expect(asked.headers.get("vary")).toContain("Accept-Language");
     expect(english).toContain('<html lang="en">');
     expect(english).toContain("Link not found");
     expect(english).not.toContain("Không tìm thấy");
-    expect(english).not.toContain('class="en" lang="en"');
+    expect(english).toContain('href="?lang=vi"');
+
+    const unknown = await (await h.client().get("/khong-co", { headers: { "accept-language": "fr,de;q=0.8" } })).text();
+    expect(unknown).toContain('<html lang="vi">');
+  });
+
+  it("keeps a language the visitor chose, over the browser's, on the way back to the introduction", async () => {
+    const chosen = await (await h.client().get("/khong-co?lang=vi", { headers: { "accept-language": "en" } })).text();
+    expect(chosen).toContain('<html lang="vi">');
+    expect(chosen).toContain('href="/?lang=vi"');
   });
 
   it("shows a different notice for a Disabled Link, and does not count the opening", async () => {

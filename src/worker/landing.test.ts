@@ -8,8 +8,11 @@ beforeAll(async () => {
 afterAll(() => h.dispose());
 beforeEach(() => h.reset());
 
-/** Any address on another site, but the project's own, which every visitor page names. */
-const ELSEWHERE = /(src|href)="https?:\/\/(?!github\.com\/holedev\/linkstead)/;
+/**
+ * Any address on another site - but this one's own (each language's address, for search engines)
+ * and the project's, which every visitor page names.
+ */
+const ELSEWHERE = /(src|href)="https?:\/\/(?!go\.test\/|github\.com\/holedev\/linkstead)/;
 const SHORT = /short link|đường dẫn ngắn/i;
 
 const landing = async () => await (await h.client().get("/")).text();
@@ -48,12 +51,27 @@ describe("the introduction at /", () => {
     }
   });
 
-  it("speaks Vietnamese with English beneath when that is the Organization's language", async () => {
+  it("speaks one language at a time, and offers the other", async () => {
+    const vietnamese = await landing();
+    expect(vietnamese).toContain('<html lang="vi">');
+    expect(vietnamese).toContain("Đổi đích có kiểm soát");
+    expect(vietnamese).toContain("Không cần in lại");
+    expect(vietnamese).not.toContain("permanent links and QR codes");
+    expect(vietnamese).toContain('href="?lang=en"');
+    expect(vietnamese).not.toMatch(SHORT);
+
+    const english = await (await h.client().get("/?lang=en")).text();
+    expect(english).toContain('<html lang="en">');
+    expect(english).toContain("Change where it leads, with care");
+    expect(english).toContain("No reprint needed");
+    expect(english).not.toContain("Đổi đích");
+    expect(english).not.toMatch(SHORT);
+  });
+
+  it("tells search engines of each language", async () => {
     const body = await landing();
 
-    expect(body).toContain('<html lang="vi">');
-    expect(body).toContain("Đổi đích có kiểm soát");
-    expect(body).toContain("permanent links and QR codes");
-    expect(body).not.toMatch(SHORT);
+    expect(body).toContain(`<link href="${ORIGIN}/?lang=en" hreflang="en" rel="alternate"`);
+    expect(body).toContain(`<link href="${ORIGIN}/?lang=vi" hreflang="vi" rel="alternate"`);
   });
 });

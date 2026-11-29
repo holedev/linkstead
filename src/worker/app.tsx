@@ -1,6 +1,7 @@
 import { type Context, Hono } from "hono";
 import { isWellFormedCode, normalizeCode, SYSTEM_RESERVED_CODES } from "../domain/link-code";
 import { matchesLinkPassword } from "../domain/link-password";
+import { isLanguage } from "../domain/organization";
 import { lockedPreview, mergePreview, readPreview, renderPreviewPage } from "../domain/preview";
 import type { RedirectType } from "../domain/redirect";
 import {
@@ -31,7 +32,7 @@ import { registerUnitRoutes } from "./routes/units";
 import { activeSafetyCheck } from "./safety";
 import type { OpenableLink, VisitOrigin } from "./store";
 import type { Site } from "./visitor-page";
-import type { NoticeKind } from "./visitor-text";
+import { type NoticeKind, visitorLanguage } from "./visitor-text";
 
 /** Search engines may follow a Link to its Target, but have no business in the UI or the API. */
 const ROBOTS = "User-agent: *\nDisallow: /app\nDisallow: /api\n";
@@ -84,12 +85,24 @@ const createApp = (deps: AppDeps) => {
   const { store, defer, now = () => new Date(), fetchPage = fetchRealPage } = deps;
   const app = new Hono<AppEnv>();
 
-  /** The Organization, as every visitor page shows it. */
-  const site = async (): Promise<Site> => presentOrganization(await store.getOrganization());
+  /**
+   * The Organization, as a visitor page shows it, in the language this visitor reads: chosen with
+   * `?lang=`, or asked for by their browser - so the answer varies with `Accept-Language`.
+   */
+  const site = async (c: Context): Promise<Site> => {
+    const organization = presentOrganization(await store.getOrganization());
+    const chosen = c.req.query("lang");
+    c.header("Vary", "Accept-Language");
+    return {
+      ...organization,
+      home: isLanguage(chosen) ? `/?lang=${chosen}` : "/",
+      language: visitorLanguage(organization.language, chosen, c.req.header("accept-language"))
+    };
+  };
 
   /** A notice page, in the Organization's name and language. */
   const notice = async (c: Context, kind: NoticeKind, status: 200 | 404 | 410, target?: string) =>
-    c.html(<Notice kind={kind} site={await site()} target={target} url={c.req.url} />, status);
+    c.html(<Notice kind={kind} site={await site(c)} target={target} url={c.req.url} />, status);
 
   app.use("/api/*", resolveActor(deps));
   app.get("/api/health", (c) => c.json({ ok: true }));
@@ -118,7 +131,7 @@ const createApp = (deps: AppDeps) => {
     c.header("Cache-Control", "public, max-age=300");
     // The page speaks of the Safety Check only while it runs: it must not promise what is switched off.
     const safetyCheck = (await activeSafetyCheck(store, deps.checkSafety)) !== undefined;
-    return c.html(<Landing safetyCheck={safetyCheck} site={await site()} url={c.req.url} />);
+    return c.html(<Landing safetyCheck={safetyCheck} site={await site(c)} url={c.req.url} />);
   });
 
   // The UI. It answers before the Link route does; `app` is a reserved code for that reason.
@@ -212,7 +225,7 @@ const createApp = (deps: AppDeps) => {
     const { link, code } = reach;
     // A Link with a password says nothing of its Target - to a person or to a preview fetcher.
     if (link.passwordHash) {
-      const here = await site();
+      const here = await site(c);
       return c.html(<PasswordPage preview={lockedPreviewOf(link, here)} site={here} state='ask' url={c.req.url} />);
     }
     // A chat app or social site building a preview gets the tags, not a redirect: not every one
@@ -235,7 +248,7 @@ const createApp = (deps: AppDeps) => {
     if (!link.passwordHash) {
       return sendOn(c, link, 303);
     }
-    const here = await site();
+    const here = await site(c);
     const minute = Math.floor(now().getTime() / MINUTE_MS);
     if ((await store.passwordFailures(link.id, minute)) >= MAX_WRONG_PASSWORDS) {
       return c.html(

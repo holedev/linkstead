@@ -804,7 +804,7 @@ const vi: Messages = {
       "Mỗi dòng một tên miền, ví dụ example.org. Email của tài khoản phải thuộc đúng một trong số đó. Để trống là nhận mọi địa chỉ; tài khoản vẫn chỉ do người bên trong tạo.",
     language: "Ngôn ngữ",
     languageHint:
-      "Của toàn bộ giao diện, và của các trang người mở link thấy - kèm tiếng Anh bên dưới nếu là ngôn ngữ khác.",
+      "Của toàn bộ giao diện, và của các trang người mở link thấy - trừ khi trình duyệt của người xem yêu cầu một ngôn ngữ khác mà hệ thống có.",
     lead: "Những gì bản cài đặt này biết về tổ chức mà nó phục vụ. Lưu xong trang sẽ tải lại để cài đặt mới hiện ở mọi nơi.",
     name: "Tên",
     nameHint: "Hiện ở thanh bên, ở trang đăng nhập và ở mọi trang người mở link thấy.",

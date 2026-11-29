@@ -1,20 +1,10 @@
 import { raw } from "hono/html";
-import {
-  AlsoEnglish,
-  ArrowRightIcon,
-  Footer,
-  Icon,
-  pair,
-  type Site,
-  TopBand,
-  VisitorPage,
-  WithAddress
-} from "./visitor-page";
-import { type NoticeKind, named, textsFor } from "./visitor-text";
+import { ArrowRightIcon, Footer, Icon, type Site, TopBand, VisitorPage, WithAddress } from "./visitor-page";
+import { type NoticeKind, named, textFor } from "./visitor-text";
 
 /**
- * The pages a visitor can meet instead of a redirect, in the Organization's language with English
- * beneath (`visitor-text.ts`). Each says which address was opened and what these links are, and
+ * The pages a visitor can meet instead of a redirect, in the language they read
+ * (`visitor-text.ts`). Each says which address was opened and what these links are, and
  * offers the introduction - but never sends the visitor there by itself: an unknown, switched-off
  * or deleted Link does not fall back to a home page. A Link whose Target the daily check found
  * unsafe warns, and leaves going on to the visitor.
@@ -24,7 +14,6 @@ const STYLE = `
 .notice{max-width:38rem;margin:6vh auto 0;padding:1.75rem}
 .badge{display:grid;place-items:center;width:3rem;height:3rem;margin-bottom:1.1rem;border-radius:.9rem;background:var(--warn-soft);color:var(--warn)}
 .notice h1{font-size:1.5rem;line-height:1.3}
-.notice .sub{margin-top:.15rem}
 .notice .stack>*+*{margin-top:1rem}
 .danger{background:var(--danger-soft);color:var(--danger)}
 .hint{padding:.85rem 1rem;border-left:3px solid var(--warn);border-radius:.4rem;background:var(--warn-soft);font-size:.92rem}
@@ -103,14 +92,14 @@ const shownAddress = (url: string): string => {
 
 /** Going on anyway, for the one kind that allows it: the Target shown in full, never a hidden hop. */
 const GoOn = ({ target, site }: { target: string; site: Site }) => {
-  const { main, english } = textsFor(site.language);
+  const text = textFor(site.language);
   return (
     <div>
-      <span class='label'>{pair(main.destination, english?.destination)}</span>
+      <span class='label'>{text.destination}</span>
       <code class='address'>{target}</code>
       <p style='margin-top:.6rem'>
         <a href={target} rel='noreferrer nofollow'>
-          {pair(main.continueAnyway, english?.continueAnyway)}
+          {text.continueAnyway}
         </a>
       </p>
     </div>
@@ -118,9 +107,8 @@ const GoOn = ({ target, site }: { target: string; site: Site }) => {
 };
 
 const Notice = ({ kind, url, target, site }: { kind: NoticeKind; url: string; target?: string; site: Site }) => {
-  const { main, english } = textsFor(site.language);
+  const main = textFor(site.language);
   const text = main.notice[kind];
-  const englishText = english?.notice[kind];
   const example = `${new URL(url).host}/…`;
   return (
     <VisitorPage
@@ -136,21 +124,18 @@ const Notice = ({ kind, url, target, site }: { kind: NoticeKind; url: string; ta
           <div class='stack'>
             <div>
               <h1>{text.title}</h1>
-              {englishText ? <AlsoEnglish class='en sub'>{englishText.title}</AlsoEnglish> : null}
             </div>
             <div>
-              <span class='label'>{pair(main.addressOpened, english?.addressOpened)}</span>
+              <span class='label'>{main.addressOpened}</span>
               <code class='address'>{shownAddress(url)}</code>
             </div>
             <p>{text.body}</p>
-            {englishText ? <AlsoEnglish>{englishText.body}</AlsoEnglish> : null}
             <div class='hint'>
               <p>{text.advice}</p>
-              {englishText ? <AlsoEnglish>{englishText.advice}</AlsoEnglish> : null}
             </div>
             {kind === "unsafe" && target ? <GoOn site={site} target={target} /> : null}
             <div class='actions'>
-              <a class='btn primary' href='/'>
+              <a class='btn primary' href={site.home}>
                 {named(main.aboutLinks, site.name)}
                 <ArrowRightIcon />
               </a>
@@ -163,11 +148,6 @@ const Notice = ({ kind, url, target, site }: { kind: NoticeKind; url: string; ta
             <p class='muted'>
               <WithAddress address={example} name={site.name} text={main.whatIsThisBody} />
             </p>
-            {english ? (
-              <AlsoEnglish>
-                <WithAddress address={example} name={site.name} text={english.whatIsThisBody} />
-              </AlsoEnglish>
-            ) : null}
           </div>
         </aside>
       </main>

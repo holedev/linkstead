@@ -11,14 +11,14 @@ vào năm sau.
 [English](README.md) · **Tiếng Việt**
 
 <p align="center">
-  <img src="docs/images/hero.svg" width="620" alt="Một link in trên poster được mở trên điện thoại, và dẫn tới đích mới của nó">
+  <img src="docs/images/vi/hero.svg" width="620" alt="Một link in trên poster được mở trên điện thoại, và dẫn tới đích mới của nó">
 </p>
 
 ## ✨ Tính năng
 
 ### Đổi đích có kiểm soát
 
-<img src="docs/images/target-change.svg" width="420" align="right" alt="Đổi đích: đích cũ bị gạch, đích mới được xác nhận, và người đổi được ghi lại bên dưới">
+<img src="docs/images/vi/target-change.svg" width="420" align="right" alt="Đổi đích: đích cũ bị gạch, đích mới được xác nhận, và người đổi được ghi lại bên dưới">
 
 - **Link cố định**: Mỗi link có một Mã link (`/hoi-thao-2027`) không bao giờ đổi. Link đã xóa vẫn
   giữ mã, nên QR đã in không bao giờ vô tình dẫn tới nơi khác; chỉ Quản trị hệ thống mới giải phóng
@@ -34,7 +34,7 @@ vào năm sau.
 
 ### QR có logo
 
-<img src="docs/images/qr.svg" width="420" align="right" alt="Cùng một QR vẽ bằng ô vuông và bằng chấm tròn, mỗi cái có logo ở giữa">
+<img src="docs/images/vi/qr.svg" width="420" align="right" alt="Cùng một QR vẽ bằng ô vuông và bằng chấm tròn, mỗi cái có logo ở giữa">
 
 - QR chứa địa chỉ link, không chứa đích, nên in được trước khi đích chốt xong.
 - Logo ở giữa đặt được theo tổ chức, theo đơn vị hoặc cho riêng từng link. Hệ thống tự quyết kích
@@ -45,7 +45,7 @@ vào năm sau.
 
 ### Của đơn vị, không của cá nhân
 
-<img src="docs/images/units.svg" width="420" align="right" alt="Một đơn vị sở hữu các link và khóa API của mình, còn người thì đến rồi đi">
+<img src="docs/images/vi/units.svg" width="420" align="right" alt="Một đơn vị sở hữu các link và khóa API của mình, còn người thì đến rồi đi">
 
 - **Đơn vị**: Link thuộc về đơn vị (phòng ban, tạp chí, văn phòng), nên vẫn còn khi người tạo rời
   đi. Đơn vị xếp link vào các nhóm.
@@ -56,7 +56,7 @@ vào năm sau.
 
 ### Đếm lượt mở, không theo dõi người xem
 
-<img src="docs/images/visits.svg" width="420" align="right" alt="Lượt mở theo ngày, quốc gia và thiết bị, kèm dấu hiệu không nhận diện người mở">
+<img src="docs/images/vi/visits.svg" width="420" align="right" alt="Lượt mở theo ngày, quốc gia và thiết bị, kèm dấu hiệu không nhận diện người mở">
 
 - Lượt mở được đếm theo link, theo ngày, quốc gia, nguồn giới thiệu, thiết bị và trình duyệt.
 - Không lưu gì nhận ra được người mở: không địa chỉ IP, không user agent. Bỏ qua lượt mở do app chat
@@ -66,7 +66,7 @@ vào năm sau.
 
 ### Kiểm tra an toàn
 
-<img src="docs/images/safety.svg" width="420" align="right" alt="Chiếc khiên được kiểm tra lại mỗi ngày, và trang cảnh báo của một đích bị liệt kê">
+<img src="docs/images/vi/safety.svg" width="420" align="right" alt="Chiếc khiên được kiểm tra lại mỗi ngày, và trang cảnh báo của một đích bị liệt kê">
 
 - Từ chối đích bị Google Safe Browsing xếp vào lừa đảo hay mã độc, và kiểm tra lại mọi đích hằng
   ngày.
@@ -82,7 +82,9 @@ vào năm sau.
 - **Dữ liệu là của bạn**: Đơn vị tải dữ liệu ra CSV. Quản trị hệ thống xuất toàn bộ ra một file mà
   bản cài đặt khác nhập vào được.
 - **Mang dấu ấn tổ chức**: Tên, màu, logo, tên miền email, ngôn ngữ (tiếng Anh hoặc tiếng Việt) và
-  múi giờ đặt trên giao diện. Trang giới thiệu ở `/` dùng màu và ngôn ngữ của tổ chức.
+  múi giờ đặt trên giao diện. Các trang khách gặp - trang giới thiệu ở `/`, trang thông báo, trang
+  mật khẩu - mang màu của tổ chức và nói ngôn ngữ của người xem: ngôn ngữ trình duyệt của họ yêu cầu,
+  nếu không thì ngôn ngữ của tổ chức, kèm nút chuyển sang ngôn ngữ kia.
 
 ## ⚖️ So sánh
 

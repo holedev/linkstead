@@ -1,31 +1,23 @@
 import { raw } from "hono/html";
+import { LANGUAGES } from "../domain/organization";
 import {
   HeroIllustration,
   ILLUSTRATION_MOTION,
   ILLUSTRATION_STYLE,
   QrIllustration,
+  SAMPLE_CODE,
   SafetyIllustration,
   TargetChangeIllustration,
   UnitIllustration,
   VisitsIllustration
 } from "./illustrations";
-import {
-  AlsoEnglish,
-  ArrowRightIcon,
-  Footer,
-  LinkIcon,
-  type Site,
-  TopBand,
-  VisitorPage,
-  WithAddress
-} from "./visitor-page";
-import { type FeatureId, named, textsFor } from "./visitor-text";
+import { ArrowRightIcon, Footer, LinkIcon, type Site, TopBand, VisitorPage, WithAddress } from "./visitor-page";
+import { type ArtText, type FeatureId, named, textFor } from "./visitor-text";
 
 /**
  * What answers at `/`: what these links are, for the visitor who trimmed a Link down to its domain
- * and for the colleague who is about to be given an account. In the Organization's language, with
- * English beneath where a visitor reads it; the part about working with Links is in its language
- * only, as the admin UI is.
+ * and for the colleague who is about to be given an account. In the language the visitor reads, with
+ * the others a click away (`visitor-page.tsx::TopBand`); search engines are told of each.
  *
  * Its motion is CSS alone - no script, nothing from another site - and stops where the visitor asks
  * for less. Things come in as they are scrolled to only where the browser can tie an animation to
@@ -43,7 +35,6 @@ const STYLE = `
 .hero h1{font-size:clamp(2.3rem,6vw,3.8rem);font-weight:700;line-height:1.08;letter-spacing:-.035em}
 .stress{background:linear-gradient(100deg,var(--brand) 15%,color-mix(in srgb,var(--brand) 55%,var(--text)));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{max-width:36rem;margin-top:1.25rem;font-size:1.12rem}
-.hero .en{max-width:36rem;margin-top:.75rem}
 .hero .actions{margin-top:2rem}
 .hero>*,.feature>*{min-width:0}
 .hero-art{position:relative;margin:0}
@@ -72,8 +63,8 @@ section.block+section.block{border-top:1px solid var(--border)}
 .feature h3{font-size:clamp(1.3rem,2.6vw,1.6rem);line-height:1.25}
 .feature p{margin-top:.65rem;font-size:1.02rem}
 .feature .dev{margin-top:1rem;font-size:.95rem}
-.visitor{display:grid;gap:1.5rem;padding:1.75rem;background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--brand) 7%,var(--surface)))}
-@media (min-width:48rem){.visitor{grid-template-columns:1fr 1fr;padding:2.25rem}}
+.visitor{padding:1.75rem;background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--brand) 7%,var(--surface)))}
+@media (min-width:48rem){.visitor{padding:2.25rem}}
 .visitor h3{font-size:1.15rem}
 .visitor p{margin-top:.4rem}
 @media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){.reveal{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 100%}}}
@@ -82,21 +73,21 @@ ${ILLUSTRATION_STYLE}
 ${ILLUSTRATION_MOTION}
 `;
 
-const ART: Record<FeatureId, () => unknown> = {
-  qr: () => <QrIllustration />,
-  safety: () => <SafetyIllustration />,
-  target: () => <TargetChangeIllustration />,
-  units: () => <UnitIllustration />,
-  visits: () => <VisitsIllustration />
+const ART: Record<FeatureId, (words: ArtText) => unknown> = {
+  qr: (words) => <QrIllustration words={words} />,
+  safety: (words) => <SafetyIllustration words={words} />,
+  target: (words) => <TargetChangeIllustration words={words} />,
+  units: (words) => <UnitIllustration words={words} />,
+  visits: (words) => <VisitsIllustration words={words} />
 };
 
 /** The example a visitor sees: a printed Link, opened, leading to its new Target. */
 const Hero = ({ host, site }: { host: string; site: Site }) => {
-  const { hero } = textsFor(site.language).main.landing;
-  const address = `${host}/conference-2027`;
+  const { hero, art } = textFor(site.language).landing;
+  const address = `${host}/${SAMPLE_CODE}`;
   return (
     <figure aria-label={`${hero.label}: ${address}`} class='hero-art' role='img'>
-      <HeroIllustration />
+      <HeroIllustration words={art} />
       <figcaption class='chip'>
         <span class='dot'>
           <LinkIcon size={16} />
@@ -112,8 +103,7 @@ const Hero = ({ host, site }: { host: string; site: Site }) => {
 
 const Landing = ({ url, site, safetyCheck }: { url: string; site: Site; safetyCheck: boolean }) => {
   const { host, origin } = new URL(url);
-  const { main, english } = textsFor(site.language);
-  const text = main.landing;
+  const text = textFor(site.language).landing;
   const description = named(text.description, site.name);
   const example = `${host}/…`;
   const features = text.features.filter((feature) => safetyCheck || feature.id !== "safety");
@@ -126,6 +116,10 @@ const Landing = ({ url, site, safetyCheck }: { url: string; site: Site; safetyCh
           <meta content={site.name} property='og:title' />
           <meta content={description} property='og:description' />
           <meta content={`${origin}/`} property='og:url' />
+          {LANGUAGES.map((language) => (
+            <link href={`${origin}/?lang=${language}`} hreflang={language} key={language} rel='alternate' />
+          ))}
+          <link href={`${origin}/`} hreflang='x-default' rel='alternate' />
           <style>{raw(STYLE)}</style>
         </>
       }
@@ -150,7 +144,6 @@ const Landing = ({ url, site, safetyCheck }: { url: string; site: Site; safetyCh
                 {text.headline} <span class='stress'>{text.headlineStress}</span>
               </h1>
               <p class='lead muted'>{named(text.lead, site.name)}</p>
-              {english ? <AlsoEnglish>{named(english.landing.description, site.name)}</AlsoEnglish> : null}
               <div class='actions'>
                 <a class='btn primary' href='/app'>
                   {text.signInToManage}
@@ -188,7 +181,7 @@ const Landing = ({ url, site, safetyCheck }: { url: string; site: Site; safetyCh
             <div class='features'>
               {features.map((feature, index) => (
                 <article class='feature reveal' id={`feature-${feature.id}`} key={feature.id}>
-                  <div class='art'>{ART[feature.id]()}</div>
+                  <div class='art'>{ART[feature.id](text.art)}</div>
                   <div>
                     <span class='kicker'>{String(index + 1).padStart(2, "0")}</span>
                     <h3>{feature.title}</h3>
@@ -214,14 +207,6 @@ const Landing = ({ url, site, safetyCheck }: { url: string; site: Site; safetyCh
                   <WithAddress address={example} name={site.name} text={text.openedOneBody} />
                 </p>
               </div>
-              {english ? (
-                <div lang='en'>
-                  <h3>{english.landing.openedOne}</h3>
-                  <p class='muted'>
-                    <WithAddress address={example} name={site.name} text={english.landing.openedOneBody} />
-                  </p>
-                </div>
-              ) : null}
             </div>
           </div>
         </section>

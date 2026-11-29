@@ -1,10 +1,12 @@
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { DEFAULT_SETTINGS, type Language } from "../domain/organization";
+import { otherLanguages, textFor } from "./visitor-text";
 
 /**
  * The frame of the pages a visitor meets without signing in: the introduction at `/`, the notice
- * for a Link that does not answer, and the password page - in the Organization's colour and name.
+ * for a Link that does not answer, and the password page - in the Organization's colour and name,
+ * in the language the visitor reads (`visitor-text.ts::visitorLanguage`), with a way to the others.
  * Server-rendered, no script, styles inline: each is one response and must show even when nothing
  * else on the site loads.
  */
@@ -15,8 +17,12 @@ const BRAND = "/app/brand";
 /** The linkstead project, named in the footer of every visitor page. */
 const PROJECT_URL = "https://github.com/holedev/linkstead";
 
-/** What a visitor page needs to know of the Organization it speaks for. */
-type Site = { name: string; language: Language; brandColor: string; uiLogo: string | null };
+/**
+ * What a visitor page needs to know of the Organization it speaks for. `language` is the one the
+ * page is read in, which may not be the Organization's; `home` is the introduction, keeping the
+ * language when the visitor chose it.
+ */
+type Site = { name: string; language: Language; brandColor: string; uiLogo: string | null; home: string };
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/;
 
@@ -75,7 +81,12 @@ main{flex:1}
 .band .btn:focus-visible,.band .brand:focus-visible{outline-color:rgb(255 255 255 / .7)}
 .actions{display:flex;flex-wrap:wrap;gap:.65rem}
 .muted{color:var(--muted)}
-.en{color:var(--muted);font-size:.95em}
+.top-end{display:flex;flex:none;align-items:center;gap:.5rem}
+.langs{display:flex;gap:.25rem}
+.lang{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .7rem;border:1px solid rgb(255 255 255 / .35);border-radius:.7rem;color:#fff;font-size:.88rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .2s ease,border-color .2s ease}
+.lang:hover{background:rgb(255 255 255 / .12);border-color:rgb(255 255 255 / .6)}
+.lang:focus-visible{outline:3px solid rgb(255 255 255 / .7);outline-offset:2px}
+@media (max-width:30rem){.lang svg{display:none}.lang{padding:.45rem .55rem}}
 .card{border:1px solid var(--border);border-radius:1.25rem;background:var(--surface);box-shadow:var(--shadow)}
 .address{display:block;overflow-wrap:anywhere;padding:.75rem .95rem;border:1px solid var(--border);border-radius:.75rem;background:var(--code);font:500 .95rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .label{display:block;margin-bottom:.4rem;color:var(--muted);font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
@@ -117,16 +128,6 @@ const ArrowRightIcon = () => (
   </Icon>
 );
 
-/** An English line beneath, when the page's own language is another. */
-const AlsoEnglish = ({ children, class: className = "en" }: { children: Child; class?: string }) => (
-  <p class={className} lang='en'>
-    {children}
-  </p>
-);
-
-/** A label in the page's language, and in English after a dot when that is another. */
-const pair = (main: string, english: string | undefined): string => (english ? `${main} · ${english}` : main);
-
 /** A sentence with `{address}` shown in code type and `{name}` put in - all of it as text. */
 const WithAddress = ({ text, address, name }: { text: string; address: string; name: string }) => {
   const [before, after = ""] = text.replaceAll("{name}", name).split("{address}");
@@ -139,18 +140,41 @@ const WithAddress = ({ text, address, name }: { text: string; address: string; n
   );
 };
 
+/** The same page in each other language, each named in itself - no script, just an address. */
+const LanguageSwitch = ({ language }: { language: Language }) => (
+  <nav aria-label={textFor(language).otherLanguages} class='langs'>
+    {otherLanguages(language).map((other) => (
+      <a class='lang' href={`?lang=${other}`} hreflang={other} key={other} lang={other}>
+        <GlobeIcon />
+        {textFor(other).languageName}
+      </a>
+    ))}
+  </nav>
+);
+
+const GlobeIcon = () => (
+  <Icon size={16}>
+    <circle cx='12' cy='12' r='10' />
+    <path d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20' />
+    <path d='M2 12h20' />
+  </Icon>
+);
+
 /**
  * The top of every visitor page: the Organization's logo if it uploaded one, and its name, on its
- * colour. `children` sits on the right - the way in, on the introduction.
+ * colour; then the other languages, and `children` - the way in, on the introduction.
  */
 const TopBand = ({ site, children }: { site: Site; children?: Child }) => (
   <header class='band'>
     <div class='wrap top'>
-      <a class='brand' href='/'>
+      <a class='brand' href={site.home}>
         {site.uiLogo ? <img alt='' height='36' src={site.uiLogo} width='144' /> : null}
         <b>{site.name}</b>
       </a>
-      {children}
+      <div class='top-end'>
+        <LanguageSwitch language={site.language} />
+        {children}
+      </div>
     </div>
   </header>
 );
@@ -201,4 +225,4 @@ const VisitorPage = ({
 );
 
 export type { Site };
-export { AlsoEnglish, ArrowRightIcon, Footer, Icon, LinkIcon, pair, TopBand, VisitorPage, WithAddress };
+export { ArrowRightIcon, Footer, Icon, LinkIcon, TopBand, VisitorPage, WithAddress };

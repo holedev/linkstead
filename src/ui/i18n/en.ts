@@ -820,7 +820,8 @@ const en = {
     emailDomainsHint:
       "One per line, such as example.org. An Account's email must be at exactly one of them. Leave empty to accept any address; accounts are still only made by someone inside.",
     language: "Language",
-    languageHint: "Of the whole UI, and of the pages visitors meet - with English beneath when it is another.",
+    languageHint:
+      "Of the whole UI, and of the pages visitors meet - unless a visitor's browser asks for another there is a dictionary for.",
     lead: "What this installation knows of the Organization it serves. Saving reloads the page, so the new settings show everywhere.",
     name: "Name",
     nameHint: "Shown in the sidebar, on the sign-in screen and on every page visitors meet.",

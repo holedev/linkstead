@@ -18,9 +18,11 @@ Each is a rule, not a default.
   database, set by a System Administrator in the UI or at bootstrap - never in code or config.
   Nothing about a particular organization is built in.
 - The UI speaks the Organization's language, from `src/ui/i18n/` (one file per language, `vi.ts`
-  typed against `en.ts`). The pages visitors meet speak it too, with English beneath when it is
-  another (`worker/visitor-text.ts`). Every word a person reads lives in one of those
-  dictionaries.
+  typed against `en.ts`). The pages visitors meet speak one language at a time: the one the
+  visitor's browser asks for when there is a dictionary for it, else the Organization's, with a
+  link to each other one (`?lang=`, kept on the way back to `/`; `worker/visitor-text.ts`,
+  ADR-0012). Every word a person reads - the words inside the introduction's pictures too - lives
+  in one of those dictionaries.
 - Days are the Organization's: Visits are counted, and expiries typed and shown, in its IANA time
   zone (`domain/time-zone.ts`).
 
@@ -133,8 +135,8 @@ names.
 - `pnpm db:generate` - a migration from `src/db/schema.ts`; `pnpm db:migrate:local` applies them
   locally, `pnpm db:migrate:remote` to the deployed database
 - `pnpm test` / `pnpm check-types` / `pnpm lint:check`
-- `pnpm docs:images` - redraws `docs/images/` from `src/worker/illustrations.tsx`; a test fails
-  while they differ
+- `pnpm docs:images` - redraws `docs/images/<language>/` from `src/worker/illustrations.tsx`; a test
+  fails while they differ
 
 On Windows, run vitest from a shell whose working directory has an upper-case drive letter
 (`E:\...`); from `e:\...` it loads itself twice and every suite fails before running.
@@ -219,9 +221,9 @@ The API's `passwordKey` is that value, never the password.
   route decides what it needs.
 - `src/worker/visitor-page.tsx`, `visitor-text.ts` - the frame and the words of every page a
   visitor meets.
-- `src/worker/illustrations.tsx` - the pictures on `/`, shapes only, coloured by the page's tokens
-  so they take the Organization's colour; the README shows the same ones from `docs/images/`. The
-  visitor pages' motion is CSS alone: no script on `/`.
+- `src/worker/illustrations.tsx` - the pictures on `/`, with their words from `visitor-text.ts`,
+  coloured by the page's tokens so they take the Organization's colour; the README shows the same
+  ones from `docs/images/<language>/`. The visitor pages' motion is CSS alone: no script on `/`.
 - `src/worker/test-harness.ts` - runs the app against a real local D1 with the real migrations, as
   an example Organization with two Units, so the tests exercise the SQL the Worker runs.
 - `src/ui/` - the admin UI: React, built by Vite into `dist/client/app` and served by the Worker

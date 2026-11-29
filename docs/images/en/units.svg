@@ -1,0 +1,39 @@
+<svg aria-hidden="true" class="ls-art ls-units" fill="none" height="360" viewBox="0 0 480 360" width="480" xmlns="http://www.w3.org/2000/svg"><style>
+svg{--surface:#fff;--text:#0f1b2d;--muted:#5a6a80;--border:#e1e7ef;--code:#eef2f7;--brand:#0f766e;--brand-ink:#fff;--brand-soft:#e7f1f1;--ok:#15803d;--ok-soft:#e3f4e8;--danger:#b42318;--danger-soft:#fde8e6}
+@media (prefers-color-scheme:dark){svg{--surface:#111a2b;--text:#e6ecf5;--muted:#9babc0;--border:#223049;--code:#0d1626;--brand:#87bbb7;--brand-ink:#0b1220;--brand-soft:#0c3037;--ok:#7ad69a;--ok-soft:#10301d;--danger:#ff8a80;--danger-soft:#3a1614}}
+
+.ls-art text{font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.ls-art .ls-mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+.ls-art .ls-b{font-weight:700}
+.ls-art .ls-sb{font-weight:600}
+.ls-art .ls-u{text-decoration:underline}
+.ls-art .ls-card{fill:var(--surface);stroke:var(--border);stroke-width:1.5}
+.ls-art .ls-card-brand{fill:var(--surface);stroke:var(--brand);stroke-width:2}
+.ls-art .ls-shadow{fill:var(--text);opacity:.07}
+.ls-art .ls-glow{fill:var(--brand);opacity:.1}
+.ls-art .ls-brand{fill:var(--brand)}
+.ls-art .ls-soft{fill:var(--brand-soft)}
+.ls-art .ls-ink{fill:var(--text)}
+.ls-art .ls-muted{fill:var(--muted)}
+.ls-art .ls-faint{fill:var(--border)}
+.ls-art .ls-code{fill:var(--code)}
+.ls-art .ls-surface{fill:var(--surface)}
+.ls-art .ls-on-brand{fill:var(--brand-ink)}
+.ls-art .ls-ok{fill:var(--ok)}
+.ls-art .ls-ok-soft{fill:var(--ok-soft)}
+.ls-art .ls-danger{fill:var(--danger)}
+.ls-art .ls-danger-soft{fill:var(--danger-soft)}
+.ls-art .ls-paper{fill:#fff}
+.ls-art .ls-qr-ink{fill:#0f1b2d}
+.ls-art .ls-dim{opacity:.5}
+.ls-art .ls-line,.ls-art .ls-line-brand,.ls-art .ls-line-muted,.ls-art .ls-line-danger,.ls-art .ls-line-ok,.ls-art .ls-line-on-brand{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5}
+.ls-art .ls-line{stroke:var(--border)}
+.ls-art .ls-line-brand{stroke:var(--brand)}
+.ls-art .ls-line-muted{stroke:var(--muted)}
+.ls-art .ls-line-danger{stroke:var(--danger);stroke-width:3}
+.ls-art .ls-line-ok{stroke:var(--ok)}
+.ls-art .ls-line-on-brand{stroke:var(--brand-ink)}
+.ls-art .ls-bold{stroke-width:9}
+.ls-art .ls-dash{stroke-dasharray:6 8}
+.ls-art .ls-shield{fill:var(--brand-soft);stroke:var(--brand);stroke-width:3;stroke-linejoin:round}
+</style><circle class="ls-glow" cx="240" cy="170" r="150"></circle><path class="ls-line ls-dash" d="M92 52H140M92 124C116 124 116 100 140 100"></path><circle class="ls-soft" cx="70" cy="52" r="22"></circle><circle class="ls-brand" cx="70" cy="46" r="7"></circle><path class="ls-brand" d="M58 65a12 10 0 0 1 24 0z"></path><g class="ls-leave"><g class="ls-dim"><circle class="ls-soft" cx="70" cy="124" r="22"></circle><circle class="ls-brand" cx="70" cy="118" r="7"></circle><path class="ls-brand" d="M58 137a12 10 0 0 1 24 0z"></path></g><path class="ls-line-muted ls-dim" d="M42 124H26m6-6l-6 6l6 6"></path><text class="ls-muted" font-size="10.5" text-anchor="middle" x="70" y="166">Moved on</text></g><rect class="ls-shadow" height="104" rx="18" width="200" x="140" y="30"></rect><rect class="ls-card" height="104" rx="18" width="200" x="140" y="24"></rect><circle class="ls-soft" cx="240" cy="56" r="20"></circle><path class="ls-line-brand" d="M231 69V47a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v22M227 69h26M236 51h8M236 57h8M236 63h8"></path><text class="ls-ink ls-b" font-size="14" text-anchor="middle" x="240" y="100">Communications Office</text><text class="ls-muted" font-size="10.5" text-anchor="middle" x="240" y="118">Unit</text><path class="ls-line-brand ls-dash" d="M340 76H360"></path><rect class="ls-shadow" height="44" rx="12" width="104" x="360" y="60"></rect><rect class="ls-card" height="44" rx="12" width="104" x="360" y="54"></rect><circle class="ls-line-brand" cx="380" cy="76" r="6"></circle><path class="ls-line-brand" d="M386 76h8m-3 0v5"></path><text class="ls-ink ls-mono" font-size="11.5" x="400" y="80">lsk_9f…</text><text class="ls-muted" font-size="10.5" text-anchor="middle" x="412" y="116">API key</text><path class="ls-line-brand ls-dim" d="M240 128C240 170 88 170 88 206M240 128V206M240 128C240 170 392 170 392 206"></path><g><rect class="ls-shadow" height="44" rx="12" width="128" x="24" y="212"></rect><rect class="ls-card" height="44" rx="12" width="128" x="24" y="206"></rect><circle class="ls-soft" cx="46" cy="228" r="12"></circle><path class="ls-line-brand" d="M42 229l-2 2a3 3 0 0 0 4 4l2-2M50 227l2-2a3 3 0 0 0-4-4l-2 2M43 231l6-6"></path><text class="ls-brand ls-sb ls-mono" font-size="12" x="64" y="232">/conf-2027</text></g><g><rect class="ls-shadow" height="44" rx="12" width="128" x="176" y="212"></rect><rect class="ls-card" height="44" rx="12" width="128" x="176" y="206"></rect><circle class="ls-soft" cx="198" cy="228" r="12"></circle><path class="ls-line-brand" d="M194 229l-2 2a3 3 0 0 0 4 4l2-2M202 227l2-2a3 3 0 0 0-4-4l-2 2M195 231l6-6"></path><text class="ls-brand ls-sb ls-mono" font-size="12" x="216" y="232">/admissions</text></g><g><rect class="ls-shadow" height="44" rx="12" width="128" x="328" y="212"></rect><rect class="ls-card" height="44" rx="12" width="128" x="328" y="206"></rect><circle class="ls-soft" cx="350" cy="228" r="12"></circle><path class="ls-line-brand" d="M346 229l-2 2a3 3 0 0 0 4 4l2-2M354 227l2-2a3 3 0 0 0-4-4l-2 2M347 231l6-6"></path><text class="ls-brand ls-sb ls-mono" font-size="12" x="368" y="232">/report</text></g><rect class="ls-soft" height="36" rx="18" width="260" x="110" y="280"></rect><text class="ls-brand ls-b" font-size="13" text-anchor="middle" x="240" y="303">People change. The links stay.</text></svg>

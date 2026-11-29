@@ -1,9 +1,10 @@
-import type { Language } from "../domain/organization";
+import { isLanguage, LANGUAGES, type Language } from "../domain/organization";
 
 /**
  * Every word a visitor reads on the pages served without signing in, in each language an
- * Organization may choose. A page speaks the Organization's language first and adds English
- * beneath when that is another: whoever scans a QR on a conference poster may read only one.
+ * Organization may choose. A page speaks one language at a time (`visitorLanguage`): the one the
+ * visitor's browser asks for when there is a dictionary for it, else the Organization's - and every
+ * page offers the others, since whoever scans a QR on a conference poster may read only one.
  *
  * `{address}` marks where an address is shown in code type; `{name}` is the Organization's name.
  */
@@ -18,7 +19,48 @@ type NoticeText = { title: string; body: string; advice: string };
  */
 type FeatureId = "target" | "qr" | "units" | "visits" | "safety";
 
+/**
+ * The words inside the introduction's pictures (`illustrations.tsx`). Each sits in a space drawn
+ * for it, so they are kept short; addresses and e-mail addresses in the pictures are examples, the
+ * same in every language.
+ */
+type ArtText = {
+  hero: { poster: string; posterSub: string; scan: string; before: string; today: string; noReprint: string };
+  target: {
+    title: string;
+    old: string;
+    new: string;
+    cancel: string;
+    confirm: string;
+    history: string;
+    changed: string;
+    created: string;
+  };
+  qr: { squares: string; dots: string; organizationLogo: string; unitLogo: string; carries: string };
+  units: {
+    unit: string;
+    kind: string;
+    movedOn: string;
+    apiKey: string;
+    codes: [string, string, string];
+    stays: string;
+  };
+  visits: {
+    heading: string;
+    total: string;
+    noIp: string;
+    countries: [string, string, string];
+    phone: string;
+    computer: string;
+  };
+  safety: { daily: string; warning: [string, string]; listed: string; goOn: string };
+};
+
 type VisitorText = {
+  /** The language's own name, on the switch that leads to it. */
+  languageName: string;
+  /** What the switch is, for a screen reader. */
+  otherLanguages: string;
   notice: Record<NoticeKind, NoticeText>;
   addressOpened: string;
   destination: string;
@@ -55,6 +97,7 @@ type VisitorText = {
     openedOneBody: string;
     /** The picture at the top: what it shows, and the label on the address printed in it. */
     hero: { label: string; printed: string };
+    art: ArtText;
     description: string;
   };
 };
@@ -66,6 +109,55 @@ const en: VisitorText = {
   destination: "Destination",
   landing: {
     apiDocs: "API documentation",
+    art: {
+      hero: {
+        before: "March",
+        noReprint: "No reprint needed",
+        poster: "Conference 2027",
+        posterSub: "Programme & registration",
+        scan: "Scan for the programme",
+        today: "Today"
+      },
+      qr: {
+        carries: "The QR carries the link, never the destination",
+        dots: "Dots",
+        organizationLogo: "Organization's logo",
+        squares: "Squares",
+        unitLogo: "Unit's logo"
+      },
+      safety: {
+        daily: "Checked again every day",
+        goOn: "Continue anyway",
+        listed: "Listed by Safe Browsing",
+        warning: ["The destination", "may be unsafe"]
+      },
+      target: {
+        cancel: "Cancel",
+        changed: "Mar 12 · changed",
+        confirm: "Confirm",
+        created: "Jan 2 · created",
+        history: "History",
+        new: "New destination",
+        old: "Old destination",
+        title: "Change destination"
+      },
+      units: {
+        apiKey: "API key",
+        codes: ["/conf-2027", "/admissions", "/report"],
+        kind: "Unit",
+        movedOn: "Moved on",
+        stays: "People change. The links stay.",
+        unit: "Communications Office"
+      },
+      visits: {
+        computer: "Computer",
+        countries: ["Vietnam", "Japan", "United States"],
+        heading: "Visits · 30 days",
+        noIp: "No IP stored",
+        phone: "Phone",
+        total: "1,284"
+      }
+    },
     description: "{name}'s permanent links and QR codes: printed once, pointed wherever they need to go.",
     developers: "Developers: see the",
     features: [
@@ -127,6 +219,7 @@ const en: VisitorText = {
       }
     ]
   },
+  languageName: "English",
   notice: {
     deleted: {
       advice: "The unit that published it has deleted it. If you need its content, please contact them.",
@@ -155,6 +248,7 @@ const en: VisitorText = {
       title: "The destination may be unsafe"
     }
   },
+  otherLanguages: "Read this page in",
   password: {
     enter: "Enter the password its publisher gave you.",
     hide: "Hide password",
@@ -177,6 +271,55 @@ const vi: VisitorText = {
   destination: "Trang đích",
   landing: {
     apiDocs: "tài liệu API",
+    art: {
+      hero: {
+        before: "Tháng 3",
+        noReprint: "Không cần in lại",
+        poster: "Hội thảo 2027",
+        posterSub: "Chương trình & đăng ký",
+        scan: "Quét để xem chương trình",
+        today: "Hôm nay"
+      },
+      qr: {
+        carries: "QR chứa link, không chứa trang đích",
+        dots: "Chấm tròn",
+        organizationLogo: "Logo tổ chức",
+        squares: "Ô vuông",
+        unitLogo: "Logo đơn vị"
+      },
+      safety: {
+        daily: "Kiểm tra lại mỗi ngày",
+        goOn: "Vẫn tiếp tục",
+        listed: "Bị Safe Browsing liệt kê",
+        warning: ["Trang đích có thể", "không an toàn"]
+      },
+      target: {
+        cancel: "Hủy",
+        changed: "12/3 · đổi đích",
+        confirm: "Xác nhận",
+        created: "2/1 · tạo link",
+        history: "Lịch sử",
+        new: "Đích mới",
+        old: "Đích cũ",
+        title: "Đổi đích"
+      },
+      units: {
+        apiKey: "Khóa API",
+        codes: ["/hoi-thao", "/tuyen-sinh", "/bao-cao"],
+        kind: "Đơn vị",
+        movedOn: "Đã chuyển đi",
+        stays: "Người đổi, link vẫn ở lại.",
+        unit: "Phòng Truyền thông"
+      },
+      visits: {
+        computer: "Máy tính",
+        countries: ["Việt Nam", "Nhật Bản", "Hoa Kỳ"],
+        heading: "Lượt mở · 30 ngày",
+        noIp: "Không lưu IP",
+        phone: "Điện thoại",
+        total: "1.284"
+      }
+    },
     description: "Liên kết và mã QR bền vững của {name} - in một lần, đổi trang đích bất cứ lúc nào.",
     developers: "Lập trình viên: xem",
     features: [
@@ -238,6 +381,7 @@ const vi: VisitorText = {
       }
     ]
   },
+  languageName: "Tiếng Việt",
   notice: {
     deleted: {
       advice:
@@ -270,6 +414,7 @@ const vi: VisitorText = {
       title: "Trang đích có thể không an toàn"
     }
   },
+  otherLanguages: "Xem trang này bằng",
   password: {
     enter: "Nhập mật khẩu mà đơn vị phát hành đã gửi cho bạn.",
     hide: "Ẩn mật khẩu",
@@ -287,17 +432,43 @@ const vi: VisitorText = {
 
 const VISITOR_TEXT: Record<Language, VisitorText> = { en, vi };
 
+/** The words of one language. */
+const textFor = (language: Language): VisitorText => VISITOR_TEXT[language];
+
+/** One entry of an `Accept-Language` header: the language's primary subtag and its weight. */
+const parseWanted = (part: string): { language: string; weight: number } => {
+  const [tag = "", ...parameters] = part.trim().split(";");
+  const weight = parameters.map((parameter) => parameter.trim()).find((parameter) => parameter.startsWith("q="));
+  return { language: tag.trim().toLowerCase().split("-")[0] ?? "", weight: weight ? Number(weight.slice(2)) : 1 };
+};
+
 /**
- * The words in the Organization's language, and the English ones to add beneath - or null when
- * the Organization's language is English already.
+ * The language a visitor reads a page in: the one they chose with `?lang=`, else the first their
+ * browser asks for that there is a dictionary for, else the Organization's.
  */
-const textsFor = (language: Language): { main: VisitorText; english: VisitorText | null } => ({
-  english: language === "en" ? null : en,
-  main: VISITOR_TEXT[language]
-});
+const visitorLanguage = (
+  organization: Language,
+  chosen: string | undefined,
+  acceptLanguage: string | undefined
+): Language => {
+  if (isLanguage(chosen)) {
+    return chosen;
+  }
+  const wanted = (acceptLanguage ?? "")
+    .split(",")
+    .map(parseWanted)
+    .filter(({ weight }) => weight > 0)
+    .sort((a, b) => b.weight - a.weight)
+    .map(({ language }) => language)
+    .find(isLanguage);
+  return wanted ?? organization;
+};
+
+/** The languages a page offers to switch to: every one but its own. */
+const otherLanguages = (language: Language): Language[] => LANGUAGES.filter((other) => other !== language);
 
 /** A sentence with the Organization's name put in. */
 const named = (sentence: string, name: string): string => sentence.replaceAll("{name}", name);
 
-export type { FeatureId, NoticeKind, VisitorText };
-export { named, textsFor };
+export type { ArtText, FeatureId, NoticeKind, VisitorText };
+export { named, otherLanguages, textFor, visitorLanguage };
