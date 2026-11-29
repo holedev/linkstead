@@ -23,7 +23,9 @@ describe("the pictures in the README", () => {
     if (UPDATING) {
       writeFileSync(file, drawn);
     }
-    expect(readFileSync(file, "utf8"), `docs/images/${name}.svg is out of date: run pnpm docs:images`).toBe(drawn);
+    // A checkout on Windows may turn the file's line endings into CRLF; only the picture counts.
+    const kept = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+    expect(kept, `docs/images/${name}.svg is out of date: run pnpm docs:images`).toBe(drawn);
   });
 
   it.each(NAMES)("%s carries no words, no script and nothing from another site", async (name) => {
