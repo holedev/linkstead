@@ -46,6 +46,7 @@ const TABLES = [
   "api_key_usage",
   "status_changes",
   "safety_changes",
+  "link_restorations",
   "integration_runs",
   "links",
   "link_groups",

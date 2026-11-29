@@ -8,6 +8,7 @@ import {
   dailyVisits,
   integrationRuns,
   linkGroups,
+  linkRestorations,
   links,
   memberships,
   organization,
@@ -91,6 +92,7 @@ const SNAPSHOT_TABLES = [
   statusChanges,
   safetyChanges,
   unitChanges,
+  linkRestorations,
   dailyVisits,
   dailyVisitSources
 ].map((table) => {
@@ -101,6 +103,7 @@ const SNAPSHOT_TABLES = [
 /** Tables added after the first snapshots were made: one without them is still read, as empty. */
 const LATER_TABLES: ReadonlySet<string> = new Set([
   "daily_visit_sources",
+  "link_restorations",
   "organization",
   "redirect_changes",
   "safety_changes"
@@ -152,6 +155,23 @@ const readDomains = (stored: string): string[] => {
 
 const oldUnits = alias(units, "old_units");
 const newUnits = alias(units, "new_units");
+const deleters = alias(accounts, "deleters");
+
+/**
+ * Every table a Link's own rows are in, besides `links` - what purging it removes (ADR-0011).
+ * Adding a table that points at `links` means adding it here.
+ */
+const LINK_CHILD_TABLES = [
+  "target_changes",
+  "redirect_changes",
+  "status_changes",
+  "unit_changes",
+  "safety_changes",
+  "link_restorations",
+  "link_password_failures",
+  "daily_visits",
+  "daily_visit_sources"
+];
 
 /** True when that Unit would still have a Unit Manager without this membership as one. */
 const KEEPS_A_MANAGER = `(role != 'manager' OR (SELECT count(*) FROM memberships WHERE unit_id = ?2 AND role = 'manager') > 1)`;
@@ -574,6 +594,28 @@ const createD1Store = (database: D1Database): Store => {
         .orderBy(desc(apiKeys.id))
         .all(),
 
+    listDeletedLinks: async () => {
+      const rows = await db
+        .select({
+          code: links.code,
+          deletedAt: links.deletedAt,
+          deletedBy: accounts.email,
+          name: links.name,
+          target: links.target,
+          unitDissolved: sql<boolean>`${units.dissolvedAt} IS NOT NULL`.mapWith(Boolean),
+          unitId: links.unitId,
+          unitName: units.name,
+          visits: LINK_COLUMNS.visits
+        })
+        .from(links)
+        .innerJoin(units, eq(units.id, links.unitId))
+        .leftJoin(accounts, eq(accounts.id, links.deletedByAccountId))
+        .where(sql`${links.deletedAt} IS NOT NULL`)
+        .orderBy(desc(links.deletedAt))
+        .all();
+      return rows.map((row) => ({ ...row, deletedAt: row.deletedAt ?? new Date(0) }));
+    },
+
     listGroups: (unitId) =>
       db
         .select({
@@ -658,6 +700,21 @@ const createD1Store = (database: D1Database): Store => {
         .where(eq(safetyChanges.linkId, linkId))
         .orderBy(desc(safetyChanges.id))
         .all();
+      const restorations = await db
+        .select({
+          at: linkRestorations.createdAt,
+          deletedAt: linkRestorations.deletedAt,
+          deleterEmail: deleters.email,
+          email: accounts.email,
+          unitName: units.name
+        })
+        .from(linkRestorations)
+        .innerJoin(units, eq(units.id, linkRestorations.unitId))
+        .leftJoin(accounts, eq(accounts.id, linkRestorations.byAccountId))
+        .leftJoin(deleters, eq(deleters.id, linkRestorations.deletedByAccountId))
+        .where(eq(linkRestorations.linkId, linkId))
+        .orderBy(desc(linkRestorations.id))
+        .all();
       const deletion = await db
         .select({ at: links.deletedAt, email: accounts.email })
         .from(links)
@@ -668,6 +725,17 @@ const createD1Store = (database: D1Database): Store => {
         ...(deletion?.at
           ? [{ at: deletion.at, by: authorName({ email: deletion.email, keyName: null }), kind: "deleted" as const }]
           : []),
+        // A restoration keeps the deletion it undid, which the row no longer carries. Before the
+        // moves, so the move a restoration made reads under it.
+        ...restorations.flatMap((row) => [
+          {
+            at: row.at,
+            by: authorName({ email: row.email, keyName: null }),
+            kind: "restored" as const,
+            unitName: row.unitName
+          },
+          { at: row.deletedAt, by: authorName({ email: row.deleterEmail, keyName: null }), kind: "deleted" as const }
+        ]),
         ...moves.map((row) => ({
           at: row.at,
           by: authorName({ email: row.email, keyName: null }),
@@ -997,6 +1065,19 @@ const createD1Store = (database: D1Database): Store => {
       return row?.count ?? 0;
     },
 
+    purgeLink: async (linkId) => {
+      // One batch, one transaction: the Link's own rows first, as the foreign keys ask, then the
+      // row itself - each only while the Link is a Deleted Link, so a live one is never touched.
+      const deleted = "EXISTS (SELECT 1 FROM links WHERE id = ?1 AND deleted_at IS NOT NULL)";
+      const results = await database.batch([
+        ...LINK_CHILD_TABLES.map((table) =>
+          database.prepare(`DELETE FROM ${table} WHERE link_id = ?1 AND ${deleted}`).bind(linkId)
+        ),
+        database.prepare("DELETE FROM links WHERE id = ?1 AND deleted_at IS NOT NULL").bind(linkId)
+      ]);
+      return (results.at(-1)?.meta.changes ?? 0) > 0;
+    },
+
     recordJobRun: async (job, run) => {
       const values = { detail: run.detail, ok: run.ok, ranAt: run.ranAt };
       await db
@@ -1081,6 +1162,37 @@ const createD1Store = (database: D1Database): Store => {
         .where(and(eq(units.id, unitId), isNull(units.dissolvedAt)))
         .get();
       return row ? "taken" : "unknown";
+    },
+
+    restoreLink: async ({ linkId, toUnitId, byAccountId, at }) => {
+      // One batch, one transaction, every statement under the same condition: the Link is deleted
+      // and the Unit is live. The restoration keeps the deletion it undoes; a move is recorded as
+      // one; and the Link comes back switched off, out of its old Group if it changed Unit.
+      const when = `links.id = ?1 AND links.deleted_at IS NOT NULL
+        AND EXISTS (SELECT 1 FROM units WHERE id = ?2 AND dissolved_at IS NULL)`;
+      const [, , restored] = await database.batch([
+        database
+          .prepare(
+            `INSERT INTO link_restorations (link_id, unit_id, by_account_id, created_at, deleted_at, deleted_by_account_id)
+             SELECT id, ?2, ?3, ?4, deleted_at, deleted_by_account_id FROM links WHERE ${when}`
+          )
+          .bind(linkId, toUnitId, byAccountId, at.getTime()),
+        database
+          .prepare(
+            `INSERT INTO unit_changes (link_id, new_unit_id, by_account_id, created_at, old_unit_id)
+             SELECT id, ?2, ?3, ?4, unit_id FROM links WHERE ${when} AND unit_id != ?2`
+          )
+          .bind(linkId, toUnitId, byAccountId, at.getTime()),
+        database
+          .prepare(
+            `UPDATE links SET deleted_at = NULL, deleted_by_account_id = NULL, enabled = 0,
+               disabled_by_system = 0, archived_at = NULL,
+               group_id = CASE WHEN unit_id = ?2 THEN group_id ELSE NULL END, unit_id = ?2
+             WHERE ${when}`
+          )
+          .bind(linkId, toUnitId)
+      ]);
+      return (restored?.meta.changes ?? 0) > 0;
     },
 
     revokeApiKey: async (keyId, unitId, at) => {

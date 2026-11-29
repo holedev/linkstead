@@ -50,8 +50,22 @@ type HistoryEntry = { at: string; by: Author } & (
   | { kind: "unit"; oldUnitName: string; newUnitName: string }
   | { kind: "status"; enabled: boolean; bySystem: boolean }
   | { kind: "safety"; change: SafetyChange; target: string }
+  | { kind: "restored"; unitName: string }
   | { kind: "deleted" }
 );
+/** A Deleted Link, as the System Administrator's list shows it (ADR-0011). */
+type DeletedLink = {
+  code: string;
+  name: string;
+  target: string;
+  unitId: number;
+  unitName: string;
+  /** Its Unit was dissolved since: it can only go back to another. */
+  unitDissolved: boolean;
+  deletedAt: string;
+  deletedBy: string | null;
+  visits: number;
+};
 /** How an Integration stands: answering, set up but failing (and why), or not set up. */
 type IntegrationStatus = { status: "working" | "failing" | "absent"; problem: string | null };
 type JobRun = { ranAt: string; ok: boolean; detail: string } | null;
@@ -207,6 +221,7 @@ const api = {
       managerEmail,
       name
     }),
+  adminDeletedLinks: () => call<{ links: DeletedLink[] }>("GET", "/api/admin/deleted-links"),
   adminDissolveUnit: (unitId: number) => call<void>("DELETE", `/api/admin/units/${unitId}`),
   adminFindLink: (code: string) => call<FoundLink>("GET", `/api/admin/links/${encodeURIComponent(code)}`),
   adminGrant: (email: string) =>
@@ -222,6 +237,9 @@ const api = {
     }>("POST", `/api/admin/units/${unitId}/merge`, { intoUnitId }),
   adminMoveLink: (code: string, unitId: number) =>
     call<Link & { unitName: string }>("POST", `/api/admin/links/${code}/move`, { unitId }),
+  /** Removes a Deleted Link for good, freeing its code (ADR-0011). */
+  adminPurgeLink: (code: string, confirmCode: string) =>
+    call<void>("DELETE", `/api/admin/links/${code}/purge`, { confirmCode }),
   adminRemoveLogo: () => call<void>("DELETE", "/api/admin/qr-logo"),
   adminRemoveUiLogo: () => call<Organization>("DELETE", "/api/admin/ui-logo"),
   adminRenameUnit: (unitId: number, name: string) =>
@@ -229,6 +247,9 @@ const api = {
   adminReserve: (code: string, note: string) =>
     call<{ code: string; note: string }>("POST", "/api/admin/reserved-codes", { code, note }),
   adminReservedCodes: () => call<{ codes: ReservedCode[] }>("GET", "/api/admin/reserved-codes"),
+  /** Brings a Deleted Link back into a Unit, switched off (ADR-0011). */
+  adminRestoreLink: (code: string, unitId: number) =>
+    call<Link & { unitName: string }>("POST", `/api/admin/links/${code}/restore`, { unitId }),
   adminRevoke: (email: string) => call<void>("DELETE", `/api/admin/admins/${encodeURIComponent(email)}`),
   adminSaveSettings: (settings: Partial<OrganizationSettings>) =>
     call<Organization>("PUT", "/api/admin/settings", settings),
@@ -343,6 +364,7 @@ export {
   ApiFailure,
   type ApiKey,
   api,
+  type DeletedLink,
   type FoundLink,
   type HistoryEntry,
   type HourlyVisits,

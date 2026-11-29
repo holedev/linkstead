@@ -85,6 +85,8 @@ const entryKey = (entry: HistoryEntry): string => {
       return `${entry.at}-status-${entry.enabled}`;
     case "safety":
       return `${entry.at}-safety-${entry.change}`;
+    case "restored":
+      return `${entry.at}-restored-${entry.unitName}`;
     default:
       return `${entry.at}-${entry.kind}`;
   }
@@ -116,6 +118,9 @@ const EntryText = ({ entry }: { entry: HistoryEntry }) => {
   }
   if (entry.kind === "deleted") {
     return <p className='font-medium text-destructive'>{t.entryDeleted}</p>;
+  }
+  if (entry.kind === "restored") {
+    return <p className='break-words font-medium'>{t.entryRestored(entry.unitName)}</p>;
   }
   if (entry.kind === "safety") {
     return <p className='break-all'>{t.entrySafety[entry.change](entry.target)}</p>;

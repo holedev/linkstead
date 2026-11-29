@@ -202,6 +202,25 @@ const vi: Messages = {
     saving: "Đang lưu...",
     showPassword: "Hiện mật khẩu"
   },
+  deletedLinks: {
+    deletedBy: (at, by) => `Bị xóa lúc ${at} bởi ${by}`,
+    lead: "Các link đã bị Quản lý đơn vị hoặc Quản trị hệ thống xóa. Chúng không mở được, và mã của chúng vẫn bị giữ. Có thể trả một link về đơn vị - ở trạng thái tắt, để đơn vị đặt đích mới - hoặc xóa hẳn để giải phóng mã.",
+    none: "Chưa có link nào bị xóa.",
+    pickUnit: "Chọn đơn vị",
+    purge: "Xóa hẳn",
+    purgeFrees: (url) =>
+      `Mã sẽ được giải phóng: link tiếp theo lấy mã này sẽ nhận mọi thứ đã in với ${url} - poster, mã QR - dưới tên của tổ chức.`,
+    purgeGone: (visits) => `Link sẽ mất hẳn, cùng lịch sử và ${visits} lượt mở. Không thể hoàn tác.`,
+    purgeTitle: "Xóa hẳn link",
+    purging: "Đang xóa...",
+    restore: "Khôi phục",
+    restoreBody: (url, unit) =>
+      `Link được trả về ${unit} ở trạng thái tắt: người mở ${url} sẽ thấy link đang tắt cho đến khi đơn vị đặt đích mới và bật lên. Lượt mở và lịch sử giữ nguyên.`,
+    restoreTitle: (name) => `Khôi phục "${name}"`,
+    restoreTo: "Trả về đơn vị",
+    unitDissolved: "Đơn vị đã giải thể",
+    visits: (count) => `${count} lượt mở`
+  },
   firstRun: {
     domains: "Tên miền email được nhận (không bắt buộc)",
     domainsHint: "Mỗi dòng một tên miền, ví dụ example.org. Để trống là nhận mọi địa chỉ.",
@@ -410,6 +429,7 @@ const vi: Messages = {
     entryDeleted: "Xóa link",
     entryMovedFrom: "Chuyển link từ",
     entryRedirectFrom: "Đổi kiểu chuyển hướng từ",
+    entryRestored: (unit) => `Khôi phục link đã xóa về ${unit}, ở trạng thái tắt`,
     entrySafety: {
       exempted: (target) => `Miễn trừ kiểm tra an toàn cho đích ${target}`,
       "exemption-ended": (target) => `Miễn trừ của đích ${target} hết hiệu lực vì đích đã đổi`,
@@ -609,6 +629,8 @@ const vi: Messages = {
     codes: "Mã dành riêng",
     codesLead: "Mã link không ai được lấy trước. Chỉ Quản trị hệ thống cấp ra.",
     currentUnit: (unit) => `Đơn vị đang chọn: ${unit}. Đổi đơn vị`,
+    deletedLinks: "Link đã xóa",
+    deletedLinksLead: "Trả một link đã xóa về đơn vị, hoặc xóa hẳn để giải phóng mã.",
     export: "Xuất dữ liệu",
     exportLead: "Toàn bộ dữ liệu, để chuyển sang một nơi cài đặt khác.",
     integrations: "Tích hợp",
@@ -759,6 +781,7 @@ const vi: Messages = {
     "no-code-available": "Chưa sinh được mã. Hãy thử lại.",
     "not-a-member": "Người này không phải thành viên của đơn vị.",
     "not-an-admin": "Người này không phải Quản trị hệ thống.",
+    "not-deleted": "Link này không ở trạng thái đã xóa - có thể vừa được khôi phục.",
     "not-signed-in": "Phiên đăng nhập đã hết. Hãy đăng nhập lại.",
     "not-unsafe": "Google Safe Browsing không liệt kê đích này, nên không có gì để miễn trừ.",
     "rate-limited": "Khóa API đã gọi quá nhiều lần trong một phút.",

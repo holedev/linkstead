@@ -104,6 +104,7 @@ type HistoryEntry = { at: Date; by: AuthorName } & (
   | { kind: "unit"; oldUnitName: string; newUnitName: string }
   | { kind: "status"; enabled: boolean; bySystem: boolean }
   | { kind: "safety"; change: SafetyChange; target: string }
+  | { kind: "restored"; unitName: string }
   | { kind: "deleted" }
 );
 
@@ -146,6 +147,20 @@ type VisitCounts = {
 
 /** Which Visits to add up: one Link's or a whole Unit's, from a day on (`yyyy-mm-dd`) or ever. */
 type VisitScope = ({ linkId: number } | { unitId: number }) & { since?: string };
+
+/** A Deleted Link, for the System Administrator's list of them (ADR-0011). */
+type DeletedLink = {
+  code: string;
+  name: string;
+  target: string;
+  unitId: number;
+  unitName: string;
+  /** Its Unit was dissolved since: it can only be restored to another. */
+  unitDissolved: boolean;
+  deletedAt: Date;
+  deletedBy: string | null;
+  visits: number;
+};
 
 /** A Link that is unsafe, exempt or both, for the System Administrator's list. */
 type SafetyListing = {
@@ -230,6 +245,19 @@ type Store = {
    * Link Code - stays, never to be given out again (ADR-0004). False when it was already deleted.
    */
   deleteLink: (deletion: { linkId: number; byAccountId: number; at: Date }) => Promise<boolean>;
+  /** Every Deleted Link, most recently deleted first. */
+  listDeletedLinks: () => Promise<DeletedLink[]>;
+  /**
+   * Brings a Deleted Link back into a live Unit, switched off, recording the deletion it undoes
+   * and the restoration - and the move, when it goes to another Unit (ADR-0011). False when it was
+   * not deleted, or the Unit is not live.
+   */
+  restoreLink: (restore: { linkId: number; toUnitId: number; byAccountId: number; at: Date }) => Promise<boolean>;
+  /**
+   * Removes a Deleted Link for good, with its history and its Visits, freeing its Link Code
+   * (ADR-0011). False, and nothing goes, when it is not deleted.
+   */
+  purgeLink: (linkId: number) => Promise<boolean>;
   /** Every Link that is not deleted, for the daily safety check of its Target. */
   listLinksToCheck: () => Promise<LinkToCheck[]>;
   /** Sets the password visitors must give, as its stored form, or none with null. */
@@ -459,6 +487,7 @@ export type {
   Author,
   AuthorName,
   DayVisits,
+  DeletedLink,
   HistoryEntry,
   LinkGroup,
   LinkPreview,

@@ -128,8 +128,8 @@ const links = sqliteTable(
      */
     archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
     /**
-     * Link Code, stored normalised. Unique for ever: a deleted Link keeps its row, so its code is
-     * never handed out again (ADR-0004).
+     * Link Code, stored normalised. Unique: a deleted Link keeps its row, so its code is not handed
+     * out again (ADR-0004) - until a System Administrator purges it (ADR-0011).
      */
     code: text("code").notNull(),
     createdAt: createdAt(),
@@ -365,6 +365,29 @@ const organization = sqliteTable("organization", {
 });
 
 /**
+ * Every time a System Administrator brought a Deleted Link back (ADR-0011), with the deletion it
+ * undid - the Link's own `deleted_at` is cleared, so this keeps it in the history - and the Unit it
+ * went back to.
+ */
+const linkRestorations = sqliteTable(
+  "link_restorations",
+  {
+    byAccountId: integer("by_account_id").references(() => accounts.id),
+    createdAt: createdAt(),
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }).notNull(),
+    deletedByAccountId: integer("deleted_by_account_id").references(() => accounts.id),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    linkId: integer("link_id")
+      .notNull()
+      .references(() => links.id),
+    unitId: integer("unit_id")
+      .notNull()
+      .references(() => units.id)
+  },
+  (table) => [index("link_restorations_link_idx").on(table.linkId)]
+);
+
+/**
  * What happened to a Link's safety, and who did it (ADR-0010): a System Administrator exempted its
  * Target or withdrew that, a change of Target ended an exemption, or a person saved a Target the
  * Safety Check listed. `target` is the Target it was about.
@@ -416,6 +439,7 @@ export {
   integrationRuns,
   linkGroups,
   linkPasswordFailures,
+  linkRestorations,
   links,
   memberships,
   organization,

@@ -207,6 +207,26 @@ const en = {
     saving: "Saving...",
     showPassword: "Show password"
   },
+  deletedLinks: {
+    deletedBy: (at: string, by: string) => `Deleted ${at} by ${by}`,
+    lead: "Links a Unit Manager or a System Administrator deleted. They open nowhere and their codes stay taken. Bring one back to a Unit - switched off, for the Unit to give it a new Target - or purge it, which frees its code.",
+    none: "No Link has been deleted.",
+    pickUnit: "Choose a Unit",
+    purge: "Purge",
+    purgeFrees: (url: string) =>
+      `Its code becomes free: the next Link to take it gets everything printed with ${url} - posters, QR codes - under the Organization's name.`,
+    purgeGone: (visits: string) =>
+      `The Link goes for good, with its history and its ${visits} visits. This cannot be undone.`,
+    purgeTitle: "Purge the Link",
+    purging: "Purging...",
+    restore: "Restore",
+    restoreBody: (url: string, unit: string) =>
+      `The Link goes back to ${unit}, switched off: whoever opens ${url} sees that it is switched off until the Unit gives it a new Target and switches it on. Its Visits and history stay as they were.`,
+    restoreTitle: (name: string) => `Restore "${name}"`,
+    restoreTo: "Back to the Unit",
+    unitDissolved: "Its Unit was dissolved",
+    visits: (count: string) => `${count} visits`
+  },
   firstRun: {
     domains: "Accepted email domains (optional)",
     domainsHint: "One per line, such as example.org. Leave empty to accept any address.",
@@ -417,6 +437,7 @@ const en = {
     entryDeleted: "Deleted the Link",
     entryMovedFrom: "Moved the Link from",
     entryRedirectFrom: "Changed the Redirect Type from",
+    entryRestored: (unit: string) => `Restored the deleted Link to ${unit}, switched off`,
     entrySafety: {
       exempted: (target: string) => `Exempted the Target ${target} from the Safety Check`,
       "exemption-ended": (target: string) => `The exemption for ${target} ended with the change of Target`,
@@ -621,6 +642,8 @@ const en = {
     codes: "Reserved codes",
     codesLead: "Link Codes nobody may take by being first. Only a System Administrator hands them out.",
     currentUnit: (unit: string) => `Unit shown: ${unit}. Change Unit`,
+    deletedLinks: "Deleted Links",
+    deletedLinksLead: "Bring a deleted Link back to a Unit, or purge it and free its code.",
     export: "Export data",
     exportLead: "Everything, to move to another installation.",
     integrations: "Integrations",
@@ -775,6 +798,7 @@ const en = {
     "no-code-available": "No code could be generated. Please try again.",
     "not-a-member": "This person is not a member of the Unit.",
     "not-an-admin": "This person is not a System Administrator.",
+    "not-deleted": "This Link is not deleted - it may have just been restored.",
     "not-signed-in": "The session has ended. Please sign in again.",
     "not-unsafe": "Google Safe Browsing does not list this Target, so there is nothing to exempt.",
     "rate-limited": "The API Key has made too many calls this minute.",

@@ -8,7 +8,8 @@ import {
   PlugIcon,
   SearchIcon,
   ShieldCheckIcon,
-  TagIcon
+  TagIcon,
+  Trash2Icon
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
@@ -25,6 +26,7 @@ import {
   AdminUnitPage,
   AdminUnitsPage
 } from "./admin";
+import { DeletedLinksPage } from "./deleted-links";
 import { IntegrationsPage } from "./integrations";
 import { AdminSettingsPage, LanguageForm } from "./settings";
 import { isSetupSection, SETUP_PARAM, type SetupSection, UNIT_PARAM } from "./setup-address";
@@ -87,7 +89,14 @@ const sectionsOf = (unitId: number | null): Section[][] => {
         lead: t.unitsLead,
         value: "units"
       },
-      { content: <AdminLinksPage />, icon: SearchIcon, label: t.allLinks, lead: t.allLinksLead, value: "links" }
+      { content: <AdminLinksPage />, icon: SearchIcon, label: t.allLinks, lead: t.allLinksLead, value: "links" },
+      {
+        content: <DeletedLinksPage />,
+        icon: Trash2Icon,
+        label: t.deletedLinks,
+        lead: t.deletedLinksLead,
+        value: "deleted"
+      }
     ],
     [
       { content: <AdminAdminsPage />, icon: ShieldCheckIcon, label: t.admins, lead: t.adminsLead, value: "admins" },

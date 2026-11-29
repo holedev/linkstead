@@ -26,10 +26,13 @@ Each is a rule, not a default.
 
 **Links**
 
-- A Link's Link Code is never changed and never reused (ADR-0002). A Link can be switched off,
-  archived (hidden from the list, still opens) or deleted. Deleting keeps the row, so the code stays
-  taken for good. Only a Unit Manager or a System Administrator deletes, and never through the API
-  (ADR-0004).
+- A Link's Link Code is never changed (ADR-0002). A Link can be switched off, archived (hidden
+  from the list, still opens) or deleted. Deleting keeps the row, so the code stays taken. Only a
+  Unit Manager or a System Administrator deletes, and never through the API (ADR-0004).
+- A System Administrator alone sees the Deleted Links and, with each, restores it to a live Unit -
+  it comes back switched off, for the Unit to give a new Target - or purges it: the row, its
+  history and its Visits go, and its Link Code is free again. Purging takes the code typed back and
+  cannot be undone (ADR-0011).
 - One flat namespace for the whole Organization. A Link Code is lowercase unaccented letters,
   digits and hyphens, 3 to 50 characters - 1 or 2 only when a System Administrator hands it out -
   matched case-insensitively. A generated one is 6
@@ -169,6 +172,7 @@ by `Authorization: Bearer <API Key>`; a route says which of the two it accepts.
 | `GET /api/units/:unitId/links.csv`, `.../visits.csv`, `.../visit-sources.csv` | a Member | the Unit's CSV downloads |
 | `/api/units/:unitId/members...`, `.../keys...`, `.../qr-logo`, `.../qr-preview` | Unit Manager | members and their roles, API Keys, the Unit's logo |
 | `/api/admin/settings`, `/ui-logo`, `/admins`, `/units`, `/reserved-codes`, `/links...`, `/qr-logo`, `/export` | System Administrator | the Organization's settings and UI logo, other administrators, Units, Reserved Codes, any Link (find, move, hand out a reserved code), the Organization's QR logo, the whole export |
+| `GET /api/admin/deleted-links`, `POST /api/admin/links/:code/restore`, `DELETE /api/admin/links/:code/purge` | System Administrator | the Deleted Links; one restored to a Unit (`{"unitId"}`), switched off; one purged with `{"confirmCode"}`, freeing its code (ADR-0011) |
 | `GET /api/admin/integrations` | System Administrator | each Integration - Safe Browsing, Analytics Engine, logo storage - set up or not, tried now, its job's last run; the Links marked unsafe or exempt. Never a secret's value |
 | `PUT /api/admin/safety-check` | System Administrator | `{"enabled"}`: switches the Safety Check off or on for the whole Organization |
 | `PUT /api/admin/links/:code/safety-exemption` | System Administrator | `{"exempt", "expectedTarget"}`: gives a Safety Exemption for a listed Target, or withdraws it (ADR-0010) |

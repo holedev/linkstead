@@ -112,6 +112,7 @@ describe("the whole installation", () => {
       "daily_visit_sources",
       "daily_visits",
       "link_groups",
+      "link_restorations",
       "links",
       "memberships",
       "organization",

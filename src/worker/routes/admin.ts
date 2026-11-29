@@ -46,7 +46,7 @@ const standing = async (configured: boolean, probe: (() => Promise<Probe>) | und
 const presentRun = (run: JobRun) => run && { ...run, ranAt: run.ranAt.toISOString() };
 
 const registerAdminRoutes = (app: Hono<AppEnv>, deps: AppDeps) => {
-  const { store, now = () => new Date(), checkSafety } = deps;
+  const { store, now = () => new Date(), checkSafety, logos: logoFiles } = deps;
   /** What the installation is set up with: as the platform said, or as far as the app can tell. */
   const integrations: IntegrationSetup = deps.integrations ?? {
     analyticsEngine: { missing: deps.visitEvents ? [] : ANALYTICS_ENGINE_PARTS },
@@ -382,6 +382,77 @@ const registerAdminRoutes = (app: Hono<AppEnv>, deps: AppDeps) => {
     }
     const shown = await linkView(c, store, checkSafety);
     return c.json({ ...present({ ...link, unitId: unit.id }, shown), unitName: unit.name });
+  });
+
+  // ── Deleted Links (ADR-0011) ──────────────────────────────────────────────
+  /** Every Deleted Link, most recently deleted first, with who deleted it and its Unit. */
+  app.get("/api/admin/deleted-links", async (c) => {
+    const admin = systemAdmin(c);
+    if (admin instanceof Response) {
+      return admin;
+    }
+    const deleted = await store.listDeletedLinks();
+    return c.json({ links: deleted.map((link) => ({ ...link, deletedAt: link.deletedAt.toISOString() })) });
+  });
+
+  /**
+   * Brings a Deleted Link back, `{"unitId"}`: into that live Unit - its own, or another - switched
+   * off, so the Unit gives it a new Target before visitors are sent anywhere. Its Link Code, Visits
+   * and history are as they were; the deletion and the restoration stay in the history.
+   */
+  app.post("/api/admin/links/:code/restore", async (c) => {
+    const admin = systemAdmin(c);
+    if (admin instanceof Response) {
+      return admin;
+    }
+    const link = await linkInPath(c, store);
+    if (!link) {
+      return c.json({ error: "unknown-link" }, 404);
+    }
+    if (!link.deletedAt) {
+      return c.json({ error: "not-deleted" }, 409);
+    }
+    const unitId = positiveInt(String((await readJson(c))?.unitId ?? ""));
+    const unit = unitId ? await store.findUnit(unitId) : null;
+    if (!unit) {
+      return c.json({ error: "unknown-unit" }, 404);
+    }
+    if (!(await store.restoreLink({ at: now(), byAccountId: admin.accountId, linkId: link.id, toUnitId: unit.id }))) {
+      return c.json({ error: "not-deleted" }, 409);
+    }
+    const restored = await store.findLink(link.code);
+    if (!restored) {
+      return c.json({ error: "unknown-link" }, 404);
+    }
+    return c.json({ ...present(restored, await linkView(c, store, checkSafety)), unitName: unit.name });
+  });
+
+  /**
+   * Purges a Deleted Link, `{"confirmCode"}` - its Link Code typed back: the row, its history, its
+   * Visits and its own logo go, and the code is free for the next Link to take. Cannot be undone.
+   */
+  app.delete("/api/admin/links/:code/purge", async (c) => {
+    const admin = systemAdmin(c);
+    if (admin instanceof Response) {
+      return admin;
+    }
+    const link = await linkInPath(c, store);
+    if (!link) {
+      return c.json({ error: "unknown-link" }, 404);
+    }
+    if (!link.deletedAt) {
+      return c.json({ error: "not-deleted" }, 409);
+    }
+    if (normalizeCode(text((await readJson(c))?.confirmCode)) !== link.code) {
+      return c.json({ error: "confirm-code" }, 422);
+    }
+    if (!(await store.purgeLink(link.id))) {
+      return c.json({ error: "not-deleted" }, 409);
+    }
+    if (link.logoKey) {
+      await logoFiles?.delete(link.logoKey);
+    }
+    return c.body(null, 204);
   });
 
   /**

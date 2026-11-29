@@ -10,6 +10,7 @@ const SETUP_SECTIONS = [
   "qr-logo",
   "units",
   "links",
+  "deleted",
   "admins",
   "codes",
   "integrations",

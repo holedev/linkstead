@@ -166,9 +166,16 @@ _Avoid_: hidden, inactive.
 
 **Deleted Link** (Vi: Link đã xóa):
 A **Link** a **Unit Manager** or a **System Administrator** deleted. It opens nowhere and is listed
-nowhere, but its **Link Code** stays taken for ever: what is printed must never lead somewhere new
-(ADR-0004).
+nowhere but in the System Administrator's own list, and its **Link Code** stays taken: what is
+printed must not lead somewhere new by accident (ADR-0004). A System Administrator may restore it to
+a **Unit**, switched off, or purge it (ADR-0011).
 _Avoid_: removed, freed code.
+
+**Purged Link** (Vi: Link đã xóa hẳn):
+A **Deleted Link** a **System Administrator** removed for good: its history, its **Visits** and its
+row are gone, and its **Link Code** is free for the next Link to take - so whatever is printed with
+it leads there. Cannot be undone (ADR-0011).
+_Avoid_: hard-deleted, destroyed.
 
 **System Administrator** (Vi: Quản trị hệ thống):
 The role that sets the **Organization**'s settings, creates **Units**, and may disable any
