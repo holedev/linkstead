@@ -4,7 +4,17 @@
  * link to each other without importing it.
  */
 
-const SETUP_SECTIONS = ["organization", "language", "qr-logo", "units", "links", "admins", "codes", "export"] as const;
+const SETUP_SECTIONS = [
+  "organization",
+  "language",
+  "qr-logo",
+  "units",
+  "links",
+  "admins",
+  "codes",
+  "integrations",
+  "export"
+] as const;
 type SetupSection = (typeof SETUP_SECTIONS)[number];
 
 const SETUP_PARAM = "setup";

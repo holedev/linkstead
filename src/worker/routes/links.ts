@@ -3,16 +3,19 @@ import { checkChosenCode, generateCode, isWellFormedCode, normalizeCode } from "
 import { checkLinkPassword, hashLinkPassword } from "../../domain/link-password";
 import { MAX_PREVIEW_DESCRIPTION, MAX_PREVIEW_TITLE, readPreview } from "../../domain/preview";
 import { isRedirectType } from "../../domain/redirect";
+import { isExempt, warnsVisitors } from "../../domain/safety";
 import { checkTarget } from "../../domain/target";
 import type { AppContext, AppDeps, AppEnv } from "../context";
 import { fetchPage as fetchRealPage } from "../fetch-page";
 import { positiveInt, readJson, text } from "../http";
-import { isListedUnsafe, type SafetyCheck } from "../safety";
+import { activeSafetyCheck, isListedUnsafe, type SafetyCheck } from "../safety";
 import type { Author, HistoryEntry, LinkRecord, NewLink, Store, VisitSource } from "../store";
 
 const MAX_NAME = 200;
 const MAX_NOTE = 1000;
 const GENERATE_ATTEMPTS = 5;
+/** A preview with nothing set by hand: every part follows the Target. */
+const NO_PREVIEW = { previewDescription: "", previewImage: "", previewTitle: "" };
 
 type Creator = { unitId: number; accountId: number | null; apiKeyId: number | null };
 
@@ -39,7 +42,18 @@ const resolveCreator = async (c: AppContext, store: Store, requested: unknown): 
   return { accountId: actor.accountId, apiKeyId: null, unitId };
 };
 
-const present = (link: LinkRecord, origin: string) => ({
+/**
+ * What a Link is shown with besides its row: the address it lives at, and whether the Safety Check
+ * runs now - while it does not, no mark is shown, since nobody keeps it up to date.
+ */
+type LinkView = { origin: string; checking: boolean };
+
+const linkView = async (c: AppContext, store: Store, checkSafety: SafetyCheck | undefined): Promise<LinkView> => ({
+  checking: (await activeSafetyCheck(store, checkSafety)) !== undefined,
+  origin: new URL(c.req.url).origin
+});
+
+const present = (link: LinkRecord, { origin, checking }: LinkView) => ({
   archived: link.archivedAt !== null,
   code: link.code,
   createdAt: link.createdAt.toISOString(),
@@ -58,12 +72,16 @@ const present = (link: LinkRecord, origin: string) => ({
   qrShape: link.qrShape,
   /** What it answers with when it sends visitors on: 301, 302, 307 or 308 (ADR-0009). */
   redirectType: link.redirectType,
+  /** A System Administrator vouched for this very Target (ADR-0010): visitors are not warned. */
+  safetyExempt: isExempt(link),
   target: link.target,
   unitId: link.unitId,
-  /** Since when the daily check has found the Target listed as unsafe, or null. */
-  unsafeSince: link.unsafeSince?.toISOString() ?? null,
+  /** Since when the Safety Check has found the Target listed as unsafe, or null - also while it is off. */
+  unsafeSince: checking ? (link.unsafeSince?.toISOString() ?? null) : null,
   url: `${origin}/${link.code}`,
-  visits: link.visits
+  visits: link.visits,
+  /** Whether visitors meet the warning instead of the Target now. */
+  warnsVisitors: warnsVisitors(link, checking)
 });
 
 type Access = { passwordHash?: string | null; expiresAt?: Date | null };
@@ -200,12 +218,50 @@ const createWithGeneratedCode = async (store: Store, fields: LinkFields): Promis
 };
 
 /**
+ * Whether a person asked to keep a Target the Safety Check lists (ADR-0010): the Link is then
+ * saved already unsafe, warning its visitors until a System Administrator exempts it. Never for an
+ * API Key, which is only ever refused.
+ */
+const savesUnsafe = (body: Record<string, unknown> | null, by: { apiKeyId: number | null }): boolean =>
+  body?.saveUnsafe === true && by.apiKeyId === null;
+
+/**
+ * A Target on its way in, as the Safety Check sees it: whether the check runs now, whether it lists
+ * the Target, and whether that refuses it - it does, unless a person chose to keep it.
+ */
+const screenTarget = async (
+  { store, checkSafety }: { store: Store; checkSafety?: SafetyCheck },
+  target: string,
+  body: Record<string, unknown> | null,
+  by: { apiKeyId: number | null }
+) => {
+  const check = await activeSafetyCheck(store, checkSafety);
+  const listed = await isListedUnsafe(check, target);
+  return { checking: check !== undefined, listed, refused: listed && !savesUnsafe(body, by) };
+};
+
+/**
+ * Writes a change of Target, unless the Target is no longer the one the caller was shown when it
+ * confirmed (`expectedTarget`) - somebody else changed it first. False then, and nothing is written.
+ */
+const changeIfUnmoved = async (
+  store: Store,
+  body: Record<string, unknown> | null,
+  change: Parameters<Store["changeTarget"]>[0]
+): Promise<boolean> => {
+  const expected = typeof body?.expectedTarget === "string" ? body.expectedTarget.trim() : change.oldTarget;
+  return expected === change.oldTarget && (await store.changeTarget(change));
+};
+
+type CreateDeps = { store: Store; checkSafety?: SafetyCheck; now?: () => Date };
+
+/**
  * Creates a Link for a creator already known to be allowed. `handOut` is a System Administrator
  * giving out a Reserved Code: the administrators' list is skipped, the system's own paths never.
  */
 const createLink = async (
   c: AppContext,
-  { store, checkSafety }: { store: Store; checkSafety?: SafetyCheck },
+  { store, checkSafety, now = () => new Date() }: CreateDeps,
   creator: Creator,
   body: Record<string, unknown> | null,
   handOut = false
@@ -215,9 +271,22 @@ const createLink = async (
   if ("error" in read) {
     return c.json(read, 422);
   }
-  if (await isListedUnsafe(checkSafety, read.target)) {
+  const { checking, listed, refused } = await screenTarget({ checkSafety, store }, read.target, body, creator);
+  if (refused) {
     return c.json({ error: "bad-target", problem: "unsafe" }, 422);
   }
+  const view = { checking, origin: url.origin };
+  /** The new Link as answered - marked first, when it was saved although listed. */
+  const created = async (made: LinkRecord) => {
+    if (!listed) {
+      return c.json(present(made, view), 201);
+    }
+    const at = now();
+    await store.setLinkUnsafe(made.id, at);
+    const by = { accountId: creator.accountId, apiKeyId: null };
+    await store.recordSafetyChange({ at, by, change: "saved-unsafe", linkId: made.id, target: made.target });
+    return c.json(present({ ...made, unsafeSince: at }, view), 201);
+  };
   // A Group, if one is named, must be one of the Unit's own.
   const groupId = body?.groupId === undefined || body.groupId === null ? null : positiveInt(String(body.groupId));
   if (groupId === null && body?.groupId !== undefined && body.groupId !== null) {
@@ -231,7 +300,7 @@ const createLink = async (
   const chosen = normalizeCode(text(body?.code));
   if (!chosen) {
     const generated = await createWithGeneratedCode(store, fields);
-    return generated ? c.json(present(generated, url.origin), 201) : c.json({ error: "no-code-available" }, 503);
+    return generated ? created(generated) : c.json({ error: "no-code-available" }, 503);
   }
 
   const reserved = !handOut && (await store.isReservedCode(chosen)) ? new Set([chosen]) : undefined;
@@ -240,13 +309,15 @@ const createLink = async (
     return c.json({ error: "bad-code", problem }, 422);
   }
   const link = await store.createLink({ ...fields, code: chosen });
-  return link ? c.json(present(link, url.origin), 201) : c.json({ error: "code-taken" }, 409);
+  return link ? created(link) : c.json({ error: "code-taken" }, 409);
 };
 
 const registerLinkRoutes = (
   app: Hono<AppEnv>,
   { store, now = () => new Date(), fetchPage = fetchRealPage, checkSafety }: AppDeps
 ) => {
+  const view = (c: AppContext) => linkView(c, store, checkSafety);
+
   /** Creates a Link. With no `code`, the system picks one. */
   app.post("/api/links", async (c) => {
     const body = await readJson(c);
@@ -254,7 +325,7 @@ const registerLinkRoutes = (
     if (creator instanceof Response) {
       return creator;
     }
-    return createLink(c, { checkSafety, store }, creator, body);
+    return createLink(c, { checkSafety, now, store }, creator, body);
   });
 
   /** The Links of one Unit, newest first. */
@@ -263,9 +334,9 @@ const registerLinkRoutes = (
     if (creator instanceof Response) {
       return creator;
     }
-    const { origin } = new URL(c.req.url);
+    const shown = await view(c);
     const links = await store.listLinksByUnit(creator.unitId);
-    return c.json({ links: links.map((link) => present(link, origin)) });
+    return c.json({ links: links.map((link) => present(link, shown)) });
   });
 
   /**
@@ -277,13 +348,14 @@ const registerLinkRoutes = (
     if (reach instanceof Response) {
       return reach;
     }
-    return c.json(present(reach.link, new URL(c.req.url).origin));
+    return c.json(present(reach.link, await view(c)));
   });
 
   /**
    * Changes a Link's Target and records who did. `expectedTarget` is the Target the caller was shown
    * when confirming; if it has changed since, nothing is written and the answer says what it is now.
    * `resetPreview: true` also drops the share preview set by hand, which described the old Target.
+   * A Safety Exemption ends with the old Target; `saveUnsafe: true` keeps a listed one (ADR-0010).
    */
   app.put("/api/links/:code/target", async (c) => {
     const reach = await reachLink(c, store);
@@ -294,32 +366,32 @@ const registerLinkRoutes = (
     const body = await readJson(c);
     const url = new URL(c.req.url);
     const target = text(body?.target);
-    const problem = checkTarget(target, [url.hostname]);
+    const problem = checkTarget(target, [url.hostname]) || (target === link.target ? "unchanged" : null);
     if (problem) {
       return c.json({ error: "bad-target", problem }, 422);
     }
-    if (target === link.target) {
-      return c.json({ error: "bad-target", problem: "unchanged" }, 422);
-    }
-    if (await isListedUnsafe(checkSafety, target)) {
+    const { checking, listed, refused } = await screenTarget({ checkSafety, store }, target, body, by);
+    if (refused) {
       return c.json({ error: "bad-target", problem: "unsafe" }, 422);
     }
-    const expected = typeof body?.expectedTarget === "string" ? body.expectedTarget.trim() : link.target;
-    const changed =
-      expected === link.target &&
-      (await store.changeTarget({ at: now(), by, linkId: link.id, newTarget: target, oldTarget: link.target }));
-    if (!changed) {
+    const at = now();
+    const unsafeSince = listed ? at : null;
+    const change = { at, by, linkId: link.id, newTarget: target, oldTarget: link.target, unsafeSince };
+    if (!(await changeIfUnmoved(store, body, change))) {
       const current = await store.findLink(link.code);
       return c.json({ error: "target-changed", target: current?.target ?? link.target }, 409);
     }
+    if (listed) {
+      await store.recordSafetyChange({ at, by, change: "saved-unsafe", linkId: link.id, target });
+    }
     // A preview set by hand described the old Target. Asked to, it goes, and the new Target's own
     // title, description and image show instead.
+    const cleared = body?.resetPreview === true ? NO_PREVIEW : {};
     if (body?.resetPreview === true) {
-      const cleared = { previewDescription: "", previewImage: "", previewTitle: "" };
-      await store.updateLinkPreview(link.id, cleared);
-      return c.json(present({ ...link, ...cleared, target, unsafeSince: null }, url.origin));
+      await store.updateLinkPreview(link.id, NO_PREVIEW);
     }
-    return c.json(present({ ...link, target, unsafeSince: null }, url.origin));
+    const after = { ...link, ...cleared, safetyExemptTarget: null, target, unsafeSince };
+    return c.json(present(after, { checking, origin: url.origin }));
   });
 
   /**
@@ -338,7 +410,7 @@ const registerLinkRoutes = (
     }
     // The same type again changes nothing and records nothing.
     await store.setLinkRedirect({ at: now(), by, linkId: link.id, type: redirectType });
-    return c.json(present({ ...link, redirectType }, new URL(c.req.url).origin));
+    return c.json(present({ ...link, redirectType }, await view(c)));
   });
 
   /** Sorts the Link into one of its Unit's Group, or into none with `groupId: null`. */
@@ -354,7 +426,7 @@ const registerLinkRoutes = (
       return c.json({ error: "unknown-group" }, 422);
     }
     await store.setLinkGroup(link.id, groupId);
-    return c.json(present({ ...link, groupId }, new URL(c.req.url).origin));
+    return c.json(present({ ...link, groupId }, await view(c)));
   });
 
   /**
@@ -378,7 +450,7 @@ const registerLinkRoutes = (
       return c.json({ error: "bad-note" }, 422);
     }
     await store.updateLinkDetails(link.id, name, note);
-    return c.json(present({ ...link, name, note }, new URL(c.req.url).origin));
+    return c.json(present({ ...link, name, note }, await view(c)));
   });
 
   /**
@@ -421,7 +493,7 @@ const registerLinkRoutes = (
     }
     const preview = { previewDescription, previewImage, previewTitle };
     await store.updateLinkPreview(link.id, preview);
-    return c.json(present({ ...link, ...preview }, new URL(c.req.url).origin));
+    return c.json(present({ ...link, ...preview }, await view(c)));
   });
 
   /**
@@ -437,7 +509,7 @@ const registerLinkRoutes = (
     // A member switching off a Link the administrators already hold changes nothing.
     const bySystem = asSystem || (!link.enabled && link.disabledBySystem);
     await store.setLinkStatus({ at: now(), by, bySystem, enabled: false, linkId: link.id });
-    return c.json(present({ ...link, disabledBySystem: bySystem, enabled: false }, new URL(c.req.url).origin));
+    return c.json(present({ ...link, disabledBySystem: bySystem, enabled: false }, await view(c)));
   });
 
   app.post("/api/links/:code/enable", async (c) => {
@@ -450,7 +522,7 @@ const registerLinkRoutes = (
       return c.json({ error: "disabled-by-system" }, 403);
     }
     await store.setLinkStatus({ at: now(), by, bySystem: false, enabled: true, linkId: link.id });
-    return c.json(present({ ...link, disabledBySystem: false, enabled: true }, new URL(c.req.url).origin));
+    return c.json(present({ ...link, disabledBySystem: false, enabled: true }, await view(c)));
   });
 
   /**
@@ -482,7 +554,7 @@ const registerLinkRoutes = (
           expiresAt: access.expiresAt === undefined ? link.expiresAt : access.expiresAt,
           passwordHash: access.passwordHash === undefined ? link.passwordHash : access.passwordHash
         },
-        new URL(c.req.url).origin
+        await view(c)
       )
     );
   });
@@ -498,7 +570,7 @@ const registerLinkRoutes = (
     }
     const archivedAt = reach.link.archivedAt ?? now();
     await store.setLinkArchived(reach.link.id, archivedAt);
-    return c.json(present({ ...reach.link, archivedAt }, new URL(c.req.url).origin));
+    return c.json(present({ ...reach.link, archivedAt }, await view(c)));
   });
 
   app.post("/api/links/:code/unarchive", async (c) => {
@@ -507,7 +579,7 @@ const registerLinkRoutes = (
       return reach;
     }
     await store.setLinkArchived(reach.link.id, null);
-    return c.json(present({ ...reach.link, archivedAt: null }, new URL(c.req.url).origin));
+    return c.json(present({ ...reach.link, archivedAt: null }, await view(c)));
   });
 
   /**
@@ -564,4 +636,4 @@ const registerLinkRoutes = (
   });
 };
 
-export { createLink, present, presentEntry, reachLink, registerLinkRoutes, sourcesOf };
+export { createLink, type LinkView, linkView, present, presentEntry, reachLink, registerLinkRoutes, sourcesOf };

@@ -5,6 +5,7 @@ import {
   LandmarkIcon,
   LanguagesIcon,
   type LucideIcon,
+  PlugIcon,
   SearchIcon,
   ShieldCheckIcon,
   TagIcon
@@ -24,6 +25,7 @@ import {
   AdminUnitPage,
   AdminUnitsPage
 } from "./admin";
+import { IntegrationsPage } from "./integrations";
 import { AdminSettingsPage, LanguageForm } from "./settings";
 import { isSetupSection, SETUP_PARAM, type SetupSection, UNIT_PARAM } from "./setup-address";
 
@@ -90,6 +92,13 @@ const sectionsOf = (unitId: number | null): Section[][] => {
     [
       { content: <AdminAdminsPage />, icon: ShieldCheckIcon, label: t.admins, lead: t.adminsLead, value: "admins" },
       { content: <AdminCodesPage />, icon: TagIcon, label: t.codes, lead: t.codesLead, value: "codes" },
+      {
+        content: <IntegrationsPage />,
+        icon: PlugIcon,
+        label: t.integrations,
+        lead: t.integrationsLead,
+        value: "integrations"
+      },
       {
         content: <AdminExportPage />,
         icon: DatabaseBackupIcon,

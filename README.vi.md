@@ -192,6 +192,12 @@ các đơn vị, link của mọi đơn vị, quản trị viên, mã dành riê
 
 Không có khóa thì hệ thống vẫn chạy, chỉ là không kiểm tra gì.
 
+Để xem đã cài những gì, mở **Quản trị hệ thống → Tích hợp**. Trang này cho biết Safe Browsing,
+Analytics Engine và kho logo đã được cài và có hoạt động hay không, lần gần nhất mỗi tác vụ định kỳ
+chạy, và các bước cài những dịch vụ còn thiếu. Ở đó Quản trị hệ thống cũng có thể tắt kiểm tra an
+toàn cho toàn bộ tổ chức, và miễn trừ cho link có đích bị Google liệt kê nhầm
+([ADR-0010](docs/adr/0010-a-target-may-be-exempted-from-the-safety-check.md)).
+
 ### Bật Analytics Engine (tùy chọn)
 
 Lượt mở có thể đi qua [Workers Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/)

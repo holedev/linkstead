@@ -45,6 +45,8 @@ const TABLES = [
   "unit_changes",
   "api_key_usage",
   "status_changes",
+  "safety_changes",
+  "integration_runs",
   "links",
   "link_groups",
   "api_keys",
@@ -109,9 +111,16 @@ const memoryVisitEvents = (clock: { now: Date }) => {
 
 /**
  * `visitEvents`: run as an installation whose Visits go through Analytics Engine (ADR-0008),
- * with `events` and `rollUp` to look at and move them.
+ * with `events` and `rollUp` to look at and move them. `safetyKey: false`: run as one with no Safe
+ * Browsing key, where nothing is looked up.
  */
-const startHarness = async ({ visitEvents: withEvents = false }: { visitEvents?: boolean } = {}) => {
+const startHarness = async ({
+  visitEvents: withEvents = false,
+  safetyKey = true
+}: {
+  visitEvents?: boolean;
+  safetyKey?: boolean;
+} = {}) => {
   const proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
   const db = proxy.env.DB;
 
@@ -145,7 +154,7 @@ const startHarness = async ({ visitEvents: withEvents = false }: { visitEvents?:
   const checkSafety = (urls: readonly string[]) => Promise.resolve(new Set(urls.filter((url) => unsafe.has(url))));
   const app = createApp({
     bootstrapToken: BOOTSTRAP_TOKEN,
-    checkSafety,
+    checkSafety: safetyKey ? checkSafety : undefined,
     defer: (work) => {
       deferred.push(work);
     },
@@ -181,7 +190,7 @@ const startHarness = async ({ visitEvents: withEvents = false }: { visitEvents?:
     await run(`INSERT INTO units (name) VALUES ('${FIRST_UNIT}')`);
     await run(`INSERT INTO units (name) VALUES ('${OTHER_UNIT}')`);
     await createD1Store(db).saveOrganization(
-      { ...ORGANIZATION, emailDomains: [...ORGANIZATION.emailDomains], uiLogoKey: null },
+      { ...ORGANIZATION, emailDomains: [...ORGANIZATION.emailDomains], safetyCheckEnabled: true, uiLogoKey: null },
       clock.now
     );
     clock.now = new Date("2027-03-01T03:00:00Z");

@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import type { Probe } from "../domain/integration";
 import type { EventCount, VisitEvent } from "../domain/visit-events";
 import type { SafetyCheck } from "./safety";
 import type { LogoFiles, Store } from "./store";
@@ -19,6 +20,17 @@ type VisitEvents = {
   write: (event: VisitEvent) => void;
   /** Visits between two moments by quarter-hour and Link, for one Link, one Unit, or all. */
   counts: (range: { from: Date; to: Date; linkId?: number; unitId?: number }) => Promise<EventCount[]>;
+};
+
+/**
+ * Which Integrations the installation is set up with, for the System Administrator's view - only
+ * whether each is there and a way to try it, never a secret's value. `missing` names what is not
+ * set of what Analytics Engine needs.
+ */
+type IntegrationSetup = {
+  safeBrowsing: { configured: boolean; probe?: () => Promise<Probe> };
+  analyticsEngine: { missing: string[]; probe?: () => Promise<Probe> };
+  logos: { configured: boolean };
 };
 
 type AppDeps = {
@@ -56,9 +68,14 @@ type AppDeps = {
    * directly, and there is no view by hour.
    */
   visitEvents?: VisitEvents;
+  /**
+   * What the installation is set up with, as the platform tells it. Unset, it is read from what
+   * the app was given - which cannot say which part of Analytics Engine is missing, nor try it.
+   */
+  integrations?: IntegrationSetup;
 };
 
 type AppEnv = { Variables: { actor: Actor | null } };
 type AppContext = Context<AppEnv>;
 
-export type { Actor, AppContext, AppDeps, AppEnv, VisitEvents };
+export type { Actor, AppContext, AppDeps, AppEnv, IntegrationSetup, VisitEvents };

@@ -28,6 +28,7 @@ import { presentOrganization, registerOrganizationRoutes } from "./routes/organi
 import { registerQrRoutes } from "./routes/qr";
 import { registerStatsRoutes } from "./routes/stats";
 import { registerUnitRoutes } from "./routes/units";
+import { activeSafetyCheck } from "./safety";
 import type { OpenableLink, VisitOrigin } from "./store";
 import type { Site } from "./visitor-page";
 import type { NoticeKind } from "./visitor-text";
@@ -148,7 +149,9 @@ const createApp = (deps: AppDeps) => {
   /**
    * The Link at the path if it may be opened, or the page that says why not: unknown, deleted,
    * switched off, expired, or with a Target listed as unsafe - where the visitor is warned and
-   * decides, no preview is built from a page that may be a trap, and nothing is counted.
+   * decides, no preview is built from a page that may be a trap, and nothing is counted. Not while
+   * the Safety Check is off, and not for a Target a System Administrator exempted (ADR-0010):
+   * `domain/safety.ts::warnsVisitors`, read from the row as the store answers it.
    */
   const reachOpenable = async (c: Context): Promise<{ link: OpenableLink; code: string } | Response> => {
     const code = normalizeCode(c.req.param("code") ?? "");
@@ -162,7 +165,7 @@ const createApp = (deps: AppDeps) => {
       return notice(c, closed?.kind ?? "unknown", closed?.status ?? 404);
     }
     c.header("Cache-Control", "no-store");
-    if (link.unsafe) {
+    if (link.unsafe && !link.exempt && (await activeSafetyCheck(store, deps.checkSafety))) {
       return notice(c, "unsafe", 200, link.target);
     }
     return { code, link };

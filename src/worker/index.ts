@@ -1,8 +1,8 @@
 import { countsQuery, readCounts, toDataPoint } from "../domain/visit-events";
 import { createApp } from "./app";
-import type { VisitEvents } from "./context";
+import type { IntegrationSetup, VisitEvents } from "./context";
 import { rollUp } from "./rollup";
-import { googleSafeBrowsing, recheckTargets } from "./safety";
+import { activeSafetyCheck, googleSafeBrowsing, probeSafeBrowsing, recheckTargets } from "./safety";
 import type { LogoFiles, OrganizationRecord, Store } from "./store";
 import { createD1Store } from "./store-d1";
 
@@ -76,6 +76,45 @@ const analyticsEngine = (env: Env): VisitEvents | null => {
   };
 };
 
+/**
+ * Which Integrations this Worker is set up with, for the System Administrator's view: which
+ * bindings and secrets exist - never their values - and a way to try each that can fail.
+ */
+const integrationsOf = (env: Env): IntegrationSetup => {
+  const { SAFE_BROWSING_KEY: key, VISIT_EVENTS: dataset, CF_ACCOUNT_ID: account, CF_API_TOKEN: token } = env;
+  const parts = { CF_ACCOUNT_ID: account, CF_API_TOKEN: token, VISIT_EVENTS: dataset };
+  const missing = Object.entries(parts)
+    .filter(([, value]) => !value)
+    .map(([part]) => part);
+  const name = env.VISIT_DATASET || DEFAULT_DATASET;
+  return {
+    analyticsEngine: {
+      missing,
+      // A read of the last hour: it fails on a wrong account, a token without Analytics Read, or a
+      // dataset of another name.
+      probe: async () => {
+        try {
+          const response = await fetch(
+            `https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`,
+            {
+              body: `SELECT count() AS n FROM ${name} WHERE timestamp > NOW() - INTERVAL '1' HOUR`,
+              headers: { authorization: `Bearer ${token}` },
+              method: "POST"
+            }
+          );
+          return response.ok
+            ? { ok: true }
+            : { ok: false, problem: `HTTP ${response.status}: ${await response.text()}` };
+        } catch (error) {
+          return { ok: false, problem: error instanceof Error ? error.message : "unreachable" };
+        }
+      }
+    },
+    logos: { configured: Boolean(env.LOGOS) },
+    safeBrowsing: { configured: Boolean(key), probe: key ? probeSafeBrowsing(key) : undefined }
+  };
+};
+
 /** How long an isolate trusts the Organization's settings it read, before reading them again. */
 const ORGANIZATION_CACHE_MS = 60_000;
 let cachedOrganization: { record: OrganizationRecord; readAt: number } | null = null;
@@ -111,6 +150,7 @@ export default {
       bootstrapToken: env.BOOTSTRAP_TOKEN,
       checkSafety: env.SAFE_BROWSING_KEY ? googleSafeBrowsing(env.SAFE_BROWSING_KEY) : undefined,
       defer: (work) => ctx.waitUntil(work),
+      integrations: integrationsOf(env),
       logos: env.LOGOS && r2Logos(env.LOGOS),
       serveUi: async (uiRequest) => {
         const asset = await env.ASSETS.fetch(uiRequest);
@@ -129,7 +169,8 @@ export default {
 
   /**
    * The crons in `wrangler.jsonc`: every quarter-hour, Visits from Analytics Engine are rolled into
-   * D1 (where it is set up); once a day, every Target is checked again.
+   * D1 (where it is set up); once a day, every Target is checked again - unless a System
+   * Administrator switched the Safety Check off.
    */
   scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): void {
     if (controller.cron === ROLLUP_CRON) {
@@ -140,7 +181,11 @@ export default {
       return;
     }
     if (env.SAFE_BROWSING_KEY) {
-      ctx.waitUntil(recheckTargets(createD1Store(env.DB), googleSafeBrowsing(env.SAFE_BROWSING_KEY), new Date()));
+      const store = createD1Store(env.DB);
+      const check = googleSafeBrowsing(env.SAFE_BROWSING_KEY);
+      ctx.waitUntil(
+        activeSafetyCheck(store, check).then((active) => (active ? recheckTargets(store, active, new Date()) : 0))
+      );
     }
   }
 };

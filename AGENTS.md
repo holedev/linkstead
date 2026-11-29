@@ -36,11 +36,18 @@ Each is a rule, not a default.
 - Reserved Codes cover the system's own paths (`app`, `api`, ...) and names only a System
   Administrator may hand out.
 - A Link has exactly one Target at a time: any `https` address that does not point back at this
-  system and that Google Safe Browsing does not list as unsafe. No schedule, no per-device target.
-  A Link may have a password visitors must give first, and a moment it expires at - after which
-  it shows a notice and keeps its code (ADR-0006). Both are set in the UI only. Every Target is
-  checked again daily. A Link whose Target is newly listed shows visitors a warning instead of
-  redirecting (`worker/safety.ts`).
+  system. No schedule, no per-device target. A Link may have a password visitors must give first,
+  and a moment it expires at - after which it shows a notice and keeps its code (ADR-0006). Both
+  are set in the UI only.
+- The Safety Check runs wherever the installation has a Safe Browsing key, unless a System
+  Administrator switched it off for the whole Organization; off is exactly like no key - nothing is
+  looked up and nobody is warned, and the marks are kept for when it is on again. While it runs, a
+  Target Google lists is refused on its way in - a person may save it anyway, an API Key never -
+  and every Target is checked again daily. A Link whose Target is listed warns visitors instead of
+  redirecting (`worker/safety.ts`, `domain/safety.ts::warnsVisitors`).
+- A Safety Exemption is given or withdrawn by a System Administrator only, never through the API,
+  for the Target the Link has at that moment; a change of Target ends it. An exempt Link is still
+  checked daily - only the warning is left out (ADR-0010). Every step is in the Link's history.
 - Changing a Target goes through a confirmation showing the old and the new one, and is logged with
   who made it. Every Member of the owning Unit can read that history.
 - An open Link answers with its Redirect Type - 302 unless its Unit chose 301, 307 or 308
@@ -161,6 +168,9 @@ by `Authorization: Bearer <API Key>`; a route says which of the two it accepts.
 | `GET /api/units/:unitId/links.csv`, `.../visits.csv`, `.../visit-sources.csv` | a Member | the Unit's CSV downloads |
 | `/api/units/:unitId/members...`, `.../keys...`, `.../qr-logo`, `.../qr-preview` | Unit Manager | members and their roles, API Keys, the Unit's logo |
 | `/api/admin/settings`, `/ui-logo`, `/admins`, `/units`, `/reserved-codes`, `/links...`, `/qr-logo`, `/export` | System Administrator | the Organization's settings and UI logo, other administrators, Units, Reserved Codes, any Link (find, move, hand out a reserved code), the Organization's QR logo, the whole export |
+| `GET /api/admin/integrations` | System Administrator | each Integration - Safe Browsing, Analytics Engine, logo storage - set up or not, tried now, its job's last run; the Links marked unsafe or exempt. Never a secret's value |
+| `PUT /api/admin/safety-check` | System Administrator | `{"enabled"}`: switches the Safety Check off or on for the whole Organization |
+| `PUT /api/admin/links/:code/safety-exemption` | System Administrator | `{"exempt", "expectedTarget"}`: gives a Safety Exemption for a listed Target, or withdraws it (ADR-0010) |
 | `GET /api/openapi.json`, `GET /app/api-docs` | anyone | the API Key's six operations as OpenAPI 3.1 (`worker/openapi.ts`), and the Swagger page that reads it |
 | `POST /api/admin/import` | holder of `BOOTSTRAP_TOKEN` | takes an export into an unused installation (`docs/export-and-import.md`) |
 
@@ -168,8 +178,12 @@ An API Key is refused past 120 calls a minute. A System Administrator outside a 
 its Links off and on and move them, but cannot change a Target or read a history.
 
 **Checking every Target.** With the secret `SAFE_BROWSING_KEY` set (a Google Safe Browsing key), a
-new or changed Target that Google lists as unsafe is refused, and the Worker's daily cron
-(`wrangler.jsonc`) checks every Target again. Without the key, nothing is checked.
+new or changed Target that Google lists as unsafe is refused - unless a person in the UI sends
+`saveUnsafe: true`, which keeps it already marked - and the Worker's daily cron (`wrangler.jsonc`)
+checks every Target again. Without the key, or while a System Administrator has switched the check
+off, nothing is checked and no mark warns anyone. The System Administrator's Integrations section
+(`?setup=integrations`, `pages/integrations.tsx`) shows which Integrations are set up and work, and
+how each job last ran (`integration_runs`).
 
 **Starting a fresh deployment.** `BOOTSTRAP_TOKEN` is the setup code: declared in
 `.dev.vars.example`, so the Deploy to Cloudflare button asks for it. While no System Administrator

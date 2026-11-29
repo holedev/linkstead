@@ -137,7 +137,7 @@ const registerAuthRoutes = (app: Hono<AppEnv>, { store, now = () => new Date(), 
       return c.json({ error: "account-exists" }, 409);
     }
 
-    await store.saveOrganization({ ...settings, uiLogoKey: current.uiLogoKey }, now());
+    await store.saveOrganization({ ...current, ...settings }, now());
     const account = await store.createAccount(email, true);
     if ((await store.listUnits()).length === 0) {
       await store.createUnit(unitName);

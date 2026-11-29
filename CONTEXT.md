@@ -131,6 +131,33 @@ _Avoid_: PIN, access code.
 A **Link** past the moment its Unit set. It shows the Organization's notice, like a **Disabled
 Link**, until the moment is moved or removed. Its **Link Code** stays taken (ADR-0006).
 
+**Safety Check** (Vi: Kiểm tra an toàn):
+Asking Google Safe Browsing whether a **Target** is listed as unsafe - when it is set, and again
+every day for every **Link**, since a domain can change hands long after its Link was printed. On
+wherever the installation has the **Integration**; a **System Administrator** may switch it off for
+the whole **Organization**, and while it is off nothing is asked and nobody is warned.
+_Avoid_: scan, virus check, quét virus.
+
+**Unsafe Link** (Vi: Link không an toàn):
+A **Link** whose **Target** the **Safety Check** found listed. Its visitors meet a warning naming the
+Target and decide for themselves whether to go on; nothing is counted. It stops being one when the
+Target changes or a later check no longer finds it.
+_Avoid_: blocked link, malicious link, link độc hại.
+
+**Safety Exemption** (Vi: Miễn trừ kiểm tra):
+A **System Administrator**'s word that one **Link**'s current **Target** is safe whatever Google
+says - for a listing they know to be wrong. Its visitors are sent on without the warning. It is
+given for that Target only and ends when the Target changes. The Link is still checked, so the
+exemption can be withdrawn once Google stops listing it (ADR-0010).
+_Avoid_: disable check, tắt kiểm tra (it collides with **Disabled Link**), whitelist.
+
+**Integration** (Vi: Tích hợp):
+An outside service an installation may be connected to - Google Safe Browsing, Workers Analytics
+Engine, a store for logo files. It is switched on by how the installation is set up, not by the
+**Organization**'s settings; a **System Administrator** sees which are connected and whether they
+work.
+_Avoid_: plugin, add-on, feature flag.
+
 **Archived Link** (Vi: Link lưu trữ):
 A **Link** put away from its Unit's list because nobody works on it any more. It still opens and
 counts - archiving is tidying, not switching off.

@@ -6,6 +6,7 @@ import {
   apiKeys,
   dailyVisitSources,
   dailyVisits,
+  integrationRuns,
   linkGroups,
   links,
   memberships,
@@ -13,6 +14,7 @@ import {
   passwordSetups,
   redirectChanges,
   reservedCodes,
+  safetyChanges,
   sessions,
   statusChanges,
   targetChanges,
@@ -20,6 +22,7 @@ import {
   units,
   visitRollup
 } from "../db/schema";
+import { INTEGRATION_JOBS, type IntegrationJob, type JobRun } from "../domain/integration";
 import { DEFAULT_SETTINGS, isLanguage } from "../domain/organization";
 import type {
   AuthorName,
@@ -61,6 +64,7 @@ const NEW_LINK_COLUMNS = {
   previewTitle: links.previewTitle,
   qrShape: links.qrShape,
   redirectType: links.redirectType,
+  safetyExemptTarget: links.safetyExemptTarget,
   target: links.target,
   unitId: links.unitId,
   unsafeSince: links.unsafeSince
@@ -85,6 +89,7 @@ const SNAPSHOT_TABLES = [
   targetChanges,
   redirectChanges,
   statusChanges,
+  safetyChanges,
   unitChanges,
   dailyVisits,
   dailyVisitSources
@@ -94,7 +99,12 @@ const SNAPSHOT_TABLES = [
 });
 
 /** Tables added after the first snapshots were made: one without them is still read, as empty. */
-const LATER_TABLES: ReadonlySet<string> = new Set(["daily_visit_sources", "organization", "redirect_changes"]);
+const LATER_TABLES: ReadonlySet<string> = new Set([
+  "daily_visit_sources",
+  "organization",
+  "redirect_changes",
+  "safety_changes"
+]);
 
 /** D1 takes a limited number of statements in one batch. */
 const IMPORT_BATCH = 50;
@@ -232,10 +242,10 @@ const createD1Store = (database: D1Database): Store => {
       await database.batch([...totals, ...sources, mark]);
     },
 
-    changeTarget: async ({ linkId, oldTarget, newTarget, by, at }) => {
-      // One batch, so one transaction: the history line is written from the row as it stands, and
-      // only if the Target is still the one the caller saw. Neither statement runs without the other.
-      const [, updated] = await database.batch([
+    changeTarget: async ({ linkId, oldTarget, newTarget, unsafeSince, by, at }) => {
+      // One batch, so one transaction: the history lines are written from the row as it stands, and
+      // only if the Target is still the one the caller saw. No statement runs without the others.
+      const [, , updated] = await database.batch([
         database
           .prepare(
             `INSERT INTO target_changes (link_id, old_target, new_target, by_account_id, by_api_key_id, created_at)
@@ -243,9 +253,21 @@ const createD1Store = (database: D1Database): Store => {
           )
           .bind(newTarget, by.accountId, by.apiKeyId, at.getTime(), linkId, oldTarget),
         database
-          // A new Target was checked on its way in: whatever the daily check said of the old one goes.
-          .prepare("UPDATE links SET target = ?1, unsafe_since = NULL WHERE id = ?2 AND target = ?3")
-          .bind(newTarget, linkId, oldTarget)
+          // An exemption was for the old Target: it ends here, and says so (ADR-0010).
+          .prepare(
+            `INSERT INTO safety_changes (link_id, change, target, by_account_id, by_api_key_id, created_at)
+             SELECT id, 'exemption-ended', target, ?1, ?2, ?3 FROM links
+             WHERE id = ?4 AND target = ?5 AND safety_exempt_target = target`
+          )
+          .bind(by.accountId, by.apiKeyId, at.getTime(), linkId, oldTarget),
+        database
+          // The new Target was checked on its way in: whatever was said of the old one goes, and the
+          // new one carries its own mark - set only when it was saved although listed.
+          .prepare(
+            `UPDATE links SET target = ?1, unsafe_since = ?2, safety_exempt_target = NULL
+             WHERE id = ?3 AND target = ?4`
+          )
+          .bind(newTarget, unsafeSince?.getTime() ?? null, linkId, oldTarget)
       ]);
       return (updated?.meta.changes ?? 0) > 0;
     },
@@ -432,6 +454,7 @@ const createD1Store = (database: D1Database): Store => {
         .select({
           deleted: sql<boolean>`${links.deletedAt} IS NOT NULL`.mapWith(Boolean),
           enabled: links.enabled,
+          exempt: sql<boolean>`coalesce(${links.safetyExemptTarget} = ${links.target}, 0)`.mapWith(Boolean),
           expiresAt: links.expiresAt,
           id: links.id,
           passwordHash: links.passwordHash,
@@ -484,13 +507,14 @@ const createD1Store = (database: D1Database): Store => {
     getOrganization: async (): Promise<OrganizationRecord> => {
       const row = await db.select().from(organization).where(eq(organization.id, ORGANIZATION_ID)).get();
       if (!row) {
-        return { ...DEFAULT_SETTINGS, uiLogoKey: null };
+        return { ...DEFAULT_SETTINGS, safetyCheckEnabled: true, uiLogoKey: null };
       }
       return {
         brandColor: row.brandColor,
         emailDomains: readDomains(row.emailDomains),
         language: isLanguage(row.language) ? row.language : DEFAULT_SETTINGS.language,
         name: row.name,
+        safetyCheckEnabled: row.safetyCheckEnabled,
         timeZone: row.timeZone,
         uiLogoKey: row.uiLogoKey
       };
@@ -620,6 +644,20 @@ const createD1Store = (database: D1Database): Store => {
         .where(eq(unitChanges.linkId, linkId))
         .orderBy(desc(unitChanges.id))
         .all();
+      const safety = await db
+        .select({
+          at: safetyChanges.createdAt,
+          change: safetyChanges.change,
+          email: accounts.email,
+          keyName: apiKeys.name,
+          target: safetyChanges.target
+        })
+        .from(safetyChanges)
+        .leftJoin(accounts, eq(accounts.id, safetyChanges.byAccountId))
+        .leftJoin(apiKeys, eq(apiKeys.id, safetyChanges.byApiKeyId))
+        .where(eq(safetyChanges.linkId, linkId))
+        .orderBy(desc(safetyChanges.id))
+        .all();
       const deletion = await db
         .select({ at: links.deletedAt, email: accounts.email })
         .from(links)
@@ -657,10 +695,26 @@ const createD1Store = (database: D1Database): Store => {
           bySystem: row.bySystem,
           enabled: row.enabled,
           kind: "status" as const
+        })),
+        ...safety.map((row) => ({
+          at: row.at,
+          by: authorName(row),
+          change: row.change,
+          kind: "safety" as const,
+          target: row.target
         }))
       ];
       // Stable, so two changes in the same millisecond keep the newest-first order of their table.
       return entries.sort((a, b) => b.at.getTime() - a.at.getTime());
+    },
+
+    listJobRuns: async () => {
+      const rows = await db.select().from(integrationRuns).all();
+      const runs = Object.fromEntries(INTEGRATION_JOBS.map((job) => [job, null])) as Record<IntegrationJob, JobRun>;
+      for (const row of rows) {
+        runs[row.name] = { detail: row.detail, ok: row.ok, ranAt: row.ranAt };
+      }
+      return runs;
     },
 
     listLinksByUnit: (unitId) =>
@@ -714,6 +768,27 @@ const createD1Store = (database: D1Database): Store => {
         .select({ code: reservedCodes.code, createdAt: reservedCodes.createdAt, note: reservedCodes.note })
         .from(reservedCodes)
         .orderBy(reservedCodes.code)
+        .all(),
+
+    listSafetyLinks: () =>
+      db
+        .select({
+          code: links.code,
+          name: links.name,
+          safetyExemptTarget: links.safetyExemptTarget,
+          target: links.target,
+          unitName: units.name,
+          unsafeSince: links.unsafeSince
+        })
+        .from(links)
+        .innerJoin(units, eq(units.id, links.unitId))
+        .where(
+          and(
+            isNull(links.deletedAt),
+            sql`(${links.unsafeSince} IS NOT NULL OR ${links.safetyExemptTarget} = ${links.target})`
+          )
+        )
+        .orderBy(links.code)
         .all(),
 
     listSystemAdmins: async () => {
@@ -922,6 +997,25 @@ const createD1Store = (database: D1Database): Store => {
       return row?.count ?? 0;
     },
 
+    recordJobRun: async (job, run) => {
+      const values = { detail: run.detail, ok: run.ok, ranAt: run.ranAt };
+      await db
+        .insert(integrationRuns)
+        .values({ ...values, name: job })
+        .onConflictDoUpdate({ set: values, target: integrationRuns.name });
+    },
+
+    recordSafetyChange: async ({ linkId, change, target, by, at }) => {
+      await db.insert(safetyChanges).values({
+        byAccountId: by.accountId,
+        byApiKeyId: by.apiKeyId,
+        change,
+        createdAt: at,
+        linkId,
+        target
+      });
+    },
+
     recordVisit: async (linkId, day, origin) => {
       const countSource = (kind: VisitSourceKind, value: string) =>
         database
@@ -1024,6 +1118,7 @@ const createD1Store = (database: D1Database): Store => {
         emailDomains: JSON.stringify(record.emailDomains),
         language: record.language,
         name: record.name,
+        safetyCheckEnabled: record.safetyCheckEnabled,
         timeZone: record.timeZone,
         uiLogoKey: record.uiLogoKey,
         updatedAt: at
@@ -1114,6 +1209,25 @@ const createD1Store = (database: D1Database): Store => {
         .update(accounts)
         .set({ failedLogins: 0, lockedUntil: null, passwordHash })
         .where(eq(accounts.id, accountId));
+    },
+
+    setSafetyExemption: async ({ linkId, target, exempt, byAccountId, at }) => {
+      // One batch, so one transaction: the history line is written only if the row is about to
+      // change - its Target still the one the administrator saw, its exemption not already so.
+      const unlike = exempt ? "safety_exempt_target IS NOT ?3" : "safety_exempt_target IS NOT NULL";
+      const where = `id = ?2 AND target = ?3 AND deleted_at IS NULL AND ${unlike}`;
+      const [, updated] = await database.batch([
+        database
+          .prepare(
+            `INSERT INTO safety_changes (link_id, change, target, by_account_id, created_at)
+             SELECT id, ?1, target, ?4, ?5 FROM links WHERE ${where}`
+          )
+          .bind(exempt ? "exempted" : "unexempted", linkId, target, byAccountId, at.getTime()),
+        database
+          .prepare(`UPDATE links SET safety_exempt_target = ?1 WHERE ${where}`)
+          .bind(exempt ? target : null, linkId, target)
+      ]);
+      return (updated?.meta.changes ?? 0) > 0;
     },
 
     setUnitLogo: async (unitId, logoKey) => {

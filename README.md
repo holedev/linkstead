@@ -224,6 +224,12 @@ Destinations are checked with Google Safe Browsing, which is free but needs an A
 Without the key the system still runs, but checks nothing. The daily check runs at the time set in
 `triggers.crons` (UTC).
 
+To see what is set up, open **System administration → Integrations**. It shows whether Safe
+Browsing, Analytics Engine and logo storage are set up and working, when each scheduled job last
+ran, and the steps to set up the ones that are missing. From there a System Administrator can also
+switch the safety check off for the whole organization, and exempt a link whose destination Google
+lists by mistake ([ADR-0010](docs/adr/0010-a-target-may-be-exempted-from-the-safety-check.md)).
+
 ### Turn on Analytics Engine (optional)
 
 Visits can go through [Workers Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/)

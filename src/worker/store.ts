@@ -6,9 +6,11 @@
  * writing another - not touching the handlers.
  */
 
+import type { IntegrationJob, JobRun } from "../domain/integration";
 import type { OrganizationSettings } from "../domain/organization";
 import type { QrShape } from "../domain/qr-style";
 import type { RedirectType } from "../domain/redirect";
+import type { SafetyChange } from "../domain/safety";
 
 type Role = "manager" | "member";
 
@@ -37,8 +39,10 @@ type OpenableLink = LinkPreview & {
   enabled: boolean;
   /** Deleted: it opens nowhere, and its code is never given out again (ADR-0004). */
   deleted: boolean;
-  /** The daily check found the Target listed as unsafe: visitors are warned instead of sent on. */
+  /** The Safety Check found the Target listed as unsafe. */
   unsafe: boolean;
+  /** A System Administrator exempted this very Target (ADR-0010). */
+  exempt: boolean;
   /** Past this it shows the expired notice (ADR-0006). */
   expiresAt: Date | null;
   /** Set when visitors must give a password first (`domain/link-password.ts`). */
@@ -73,6 +77,8 @@ type LinkRecord = LinkPreview & {
   deletedAt: Date | null;
   /** Since when the daily check has found the Target listed as unsafe, if it has. */
   unsafeSince: Date | null;
+  /** The Target a Safety Exemption was given for, if any; it holds only while it is the Target. */
+  safetyExemptTarget: string | null;
   /** Past this it stops opening (ADR-0006). */
   expiresAt: Date | null;
   /** What its password is kept as, if it has one. Never leaves the server. */
@@ -97,6 +103,7 @@ type HistoryEntry = { at: Date; by: AuthorName } & (
   | { kind: "redirect"; oldType: RedirectType; newType: RedirectType }
   | { kind: "unit"; oldUnitName: string; newUnitName: string }
   | { kind: "status"; enabled: boolean; bySystem: boolean }
+  | { kind: "safety"; change: SafetyChange; target: string }
   | { kind: "deleted" }
 );
 
@@ -140,6 +147,16 @@ type VisitCounts = {
 /** Which Visits to add up: one Link's or a whole Unit's, from a day on (`yyyy-mm-dd`) or ever. */
 type VisitScope = ({ linkId: number } | { unitId: number }) & { since?: string };
 
+/** A Link that is unsafe, exempt or both, for the System Administrator's list. */
+type SafetyListing = {
+  code: string;
+  name: string;
+  unitName: string;
+  target: string;
+  unsafeSince: Date | null;
+  safetyExemptTarget: string | null;
+};
+
 /** A Link to look at again in the daily safety check. */
 type LinkToCheck = { id: number; target: string; unsafeSince: Date | null };
 
@@ -160,7 +177,11 @@ type NewLink = {
 type LinkGroup = { id: number; name: string; linkCount: number };
 
 /** The Organization as kept: its settings, and the key of the logo its UI shows, if one was uploaded. */
-type OrganizationRecord = OrganizationSettings & { uiLogoKey: string | null };
+type OrganizationRecord = OrganizationSettings & {
+  uiLogoKey: string | null;
+  /** Whether the Safety Check runs where a key exists. Not one of the settings the first run asks for. */
+  safetyCheckEnabled: boolean;
+};
 
 type AccountRecord = {
   id: number;
@@ -224,15 +245,39 @@ type Store = {
   setLinkUnsafe: (linkId: number, since: Date | null) => Promise<void>;
   /**
    * Replaces the Target and records the change, together or not at all. False when the Target was no
-   * longer `oldTarget` - somebody else changed it first, and nothing is written.
+   * longer `oldTarget` - somebody else changed it first, and nothing is written. A Safety Exemption
+   * ends with it, recorded; `unsafeSince` is the new Target's mark - null unless it was saved
+   * although listed.
    */
   changeTarget: (change: {
     linkId: number;
     oldTarget: string;
     newTarget: string;
+    unsafeSince: Date | null;
     by: Author;
     at: Date;
   }) => Promise<boolean>;
+  /**
+   * Gives a Safety Exemption for the Link's Target, or withdraws it, and records it. False when the
+   * Target is no longer `target`, or nothing would change.
+   */
+  setSafetyExemption: (change: {
+    linkId: number;
+    target: string;
+    exempt: boolean;
+    byAccountId: number;
+    at: Date;
+  }) => Promise<boolean>;
+  /** Writes a line of the Link's safety history. */
+  recordSafetyChange: (change: {
+    linkId: number;
+    change: SafetyChange;
+    target: string;
+    by: Author;
+    at: Date;
+  }) => Promise<void>;
+  /** Every Link not deleted that is marked unsafe or exempt, by Link Code. */
+  listSafetyLinks: () => Promise<SafetyListing[]>;
   /**
    * Sets the Redirect Type and records the change, together or not at all. False when it was
    * already that type, and nothing is written.
@@ -294,6 +339,10 @@ type Store = {
   /** The Organization's settings - the defaults in `domain/organization.ts` until any are saved. */
   getOrganization: () => Promise<OrganizationRecord>;
   saveOrganization: (organization: OrganizationRecord, at: Date) => Promise<void>;
+  /** Keeps how a scheduled job's last run went, replacing the one before. */
+  recordJobRun: (job: IntegrationJob, run: NonNullable<JobRun>) => Promise<void>;
+  /** The last run of each job, null for one that never ran. */
+  listJobRuns: () => Promise<Record<IntegrationJob, JobRun>>;
   exportAll: (at: Date) => Promise<Snapshot>;
   /**
    * Takes a snapshot into an installation nobody has used yet. `not-empty` when a Account or a
@@ -425,6 +474,7 @@ export type {
   OrganizationRecord,
   ReservedCode,
   Role,
+  SafetyListing,
   Snapshot,
   Store,
   UnitOverview,

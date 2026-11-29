@@ -110,16 +110,26 @@ const openApiDocument = (origin: string, organizationName: string) => ({
             enum: [301, 302, 307, 308],
             type: "integer"
           },
+          safetyExempt: {
+            description:
+              "Whether a System Administrator exempted the current Target from the safety check, for a listing known to be wrong. It ends when the Target changes.",
+            type: "boolean"
+          },
           target: { description: "The Target: where visitors are sent.", format: "uri", type: "string" },
           unitId: { type: "integer" },
           unsafeSince: {
             description:
-              "Since when the daily check has found the Target on Google Safe Browsing's list of unsafe sites. Visitors then see a warning instead of being sent on. Null when it has not.",
+              "Since when the daily check has found the Target on Google Safe Browsing's list of unsafe sites. Null when it has not, and while the safety check is switched off.",
             format: "date-time",
             type: ["string", "null"]
           },
           url: { description: "The full address, to print or send.", format: "uri", type: "string" },
-          visits: { description: "All Visits so far, an estimate.", type: "integer" }
+          visits: { description: "All Visits so far, an estimate.", type: "integer" },
+          warnsVisitors: {
+            description:
+              "Whether visitors see a warning instead of being sent on: the Target is listed, not exempted, and the safety check runs.",
+            type: "boolean"
+          }
         },
         type: "object"
       }

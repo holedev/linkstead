@@ -44,7 +44,7 @@ const gather = (rows: EventCount[], timeZone: string): VisitCounts => {
 };
 
 /** Rolls up what has settled. Returns how far it got, which is where the next run starts. */
-const rollUp = async (store: Store, events: VisitEvents, now: Date): Promise<Date> => {
+const rollUpSettled = async (store: Store, events: VisitEvents, now: Date): Promise<Date> => {
   const until = quarterOf(new Date(now.getTime() - SETTLE_MS));
   // The first rollup starts a day back: events cannot be older than the setting that writes them.
   let from = (await store.visitRollupMark()) ?? new Date(until.getTime() - STRETCH_MS);
@@ -56,6 +56,19 @@ const rollUp = async (store: Store, events: VisitEvents, now: Date): Promise<Dat
     from = to;
   }
   return from;
+};
+
+/** The rollup as the cron runs it: its run is kept for the System Administrator, a failure too. */
+const rollUp = async (store: Store, events: VisitEvents, now: Date): Promise<Date> => {
+  try {
+    const reached = await rollUpSettled(store, events, now);
+    await store.recordJobRun("visit-rollup", { detail: "", ok: true, ranAt: now });
+    return reached;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "failed";
+    await store.recordJobRun("visit-rollup", { detail, ok: false, ranAt: now });
+    throw error;
+  }
 };
 
 export { gather, rollUp };

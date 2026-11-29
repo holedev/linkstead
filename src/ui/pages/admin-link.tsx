@@ -3,7 +3,8 @@ import { Badge, Button, Card, ConfirmDialog, ErrorText, Field, formatDate, forma
 import { api, type FoundLink, type UnitOverview } from "../api";
 import { text } from "../i18n";
 import { messageOf } from "../messages";
-import { HistoryList } from "./link-forms";
+import { HistoryList, LinkNotices } from "./link-forms";
+import { ExemptionButton } from "./safety-exemption";
 
 const t = text().adminLink;
 const forms = text().linkForms;
@@ -16,6 +17,26 @@ const namesOf = (link: FoundLink | null, destination: UnitOverview | null) => ({
   unit: link?.unitName ?? "",
   url: link?.url ?? ""
 });
+
+/** How a found Link stands: deleted, on or off and by whom, and what the Safety Check says of it. */
+const FoundBadges = ({ link }: { link: FoundLink }) => {
+  if (link.deletedAt) {
+    return <Badge tone='danger'>{t.badgeDeleted}</Badge>;
+  }
+  return (
+    <>
+      {link.enabled ? (
+        <Badge tone='ok'>{forms.badgeOn}</Badge>
+      ) : (
+        <Badge tone={link.disabledBySystem ? "danger" : "muted"}>
+          {link.disabledBySystem ? forms.badgeOffBySystem : t.badgeOffByUnit}
+        </Badge>
+      )}
+      {link.warnsVisitors && <Badge tone='danger'>{forms.badgeUnsafe}</Badge>}
+      {link.safetyExempt && <Badge tone='muted'>{forms.badgeExempt}</Badge>}
+    </>
+  );
+};
 
 /**
  * Finds a Link of any Unit by its Link Code, to switch it off or on or to give it to another Unit.
@@ -94,13 +115,7 @@ const AdminLinkLookup = ({ units, onMoved }: { units: UnitOverview[]; onMoved: (
         <div className='mt-4 space-y-3 rounded-md border border-border p-3'>
           <div className='flex flex-wrap items-center gap-2'>
             <h3 className='min-w-0 flex-1 break-words font-medium'>{link.name}</h3>
-            {link.deletedAt && <Badge tone='danger'>{t.badgeDeleted}</Badge>}
-            {!link.deletedAt && link.enabled && <Badge tone='ok'>{forms.badgeOn}</Badge>}
-            {!(link.deletedAt || link.enabled) && (
-              <Badge tone={link.disabledBySystem ? "danger" : "muted"}>
-                {link.disabledBySystem ? forms.badgeOffBySystem : t.badgeOffByUnit}
-              </Badge>
-            )}
+            <FoundBadges link={link} />
           </div>
           <dl className='space-y-1 text-sm'>
             <div>
@@ -124,9 +139,13 @@ const AdminLinkLookup = ({ units, onMoved }: { units: UnitOverview[]; onMoved: (
             {t.created(formatDate(link.createdAt), formatNumber(link.visits))}
           </p>
 
-          {link.deletedAt && <p className='text-sm'>{t.deletedNotice(formatDate(link.deletedAt))}</p>}
+          {link.deletedAt ? (
+            <p className='text-sm'>{t.deletedNotice(formatDate(link.deletedAt))}</p>
+          ) : (
+            <LinkNotices link={{ ...link, enabled: true, expiresAt: null }} lockedBySystem={false} />
+          )}
 
-          <div className={link.deletedAt ? "hidden" : "flex flex-wrap gap-2"}>
+          <div className={link.deletedAt ? "hidden" : "flex flex-wrap items-start gap-2"}>
             {link.enabled || !link.disabledBySystem ? (
               <Button disabled={busy} onClick={() => setConfirming("disable")} variant='danger'>
                 {link.enabled ? forms.disable : t.keepOff}
@@ -137,6 +156,10 @@ const AdminLinkLookup = ({ units, onMoved }: { units: UnitOverview[]; onMoved: (
                 {text().linkRow.enable}
               </Button>
             )}
+            <ExemptionButton
+              link={{ ...link, exempt: link.safetyExempt }}
+              onChanged={() => run(() => Promise.resolve(), link.code)}
+            />
           </div>
 
           {others.length > 0 && !link.deletedAt && (

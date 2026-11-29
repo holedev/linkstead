@@ -215,7 +215,12 @@ const LinkRow = ({
             {link.name}
           </RouterLink>
           <div className='flex flex-wrap items-center gap-1'>
-            {!link.enabled || link.archived || link.unsafeSince || link.hasPassword || link.expiresAt ? (
+            {!link.enabled ||
+            link.archived ||
+            link.warnsVisitors ||
+            link.safetyExempt ||
+            link.hasPassword ||
+            link.expiresAt ? (
               <StatusBadge link={link} />
             ) : null}
             {showGroup && <GroupBadge groupId={link.groupId} groups={groups} />}

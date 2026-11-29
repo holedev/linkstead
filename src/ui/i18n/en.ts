@@ -124,6 +124,10 @@ const en = {
     disableBody: (url: string, unit: string) =>
       `Whoever opens ${url} - including from printed QR codes - will see a notice that the link is switched off. Since you switch it off as System Administrator, ${unit} cannot switch it back on; only a System Administrator can.`,
     disableTitle: (name: string, unit: string) => `Switch off "${name}" of ${unit}`,
+    exempt: "Exempt from the Safety Check",
+    exemptBody: (target: string) =>
+      `Visitors will be sent to ${target} without the warning, though Google Safe Browsing lists it. Do this only when you know the listing is wrong. The exemption is for this Target only: it ends as soon as the Target changes. The Link is still checked every day, and this is recorded in its history with your email.`,
+    exemptTitle: (name: string) => `Exempt "${name}" from the Safety Check`,
     find: "Find",
     history: "History of changes",
     keepOff: "Keep the Link switched off",
@@ -138,7 +142,11 @@ const en = {
     moveTitle: (name: string) => `Move "${name}"`,
     moveTo: "Move to the Unit",
     pickUnit: "Choose the receiving Unit",
-    title: "Look up a Link"
+    title: "Look up a Link",
+    unexempt: "Withdraw the exemption",
+    unexemptBody: (url: string) =>
+      `While Google Safe Browsing lists the Target, whoever opens ${url} will see the warning again.`,
+    unexemptTitle: (name: string) => `Withdraw the exemption of "${name}"`
   },
   apiDocs: {
     failed: "The documentation page could not be loaded. The API's description is still at",
@@ -235,6 +243,58 @@ const en = {
     summary: (hour: number, total: string) => `${total} visits by hour of day, most at ${hour}:00`,
     title: "By hour of day"
   },
+  integrations: {
+    absent: "Not set up",
+    analyticsEngine: "Workers Analytics Engine",
+    analyticsEngineAbout:
+      "Visits go through Analytics Engine instead of one database write each, and can be shown by hour of day over the last three months. Without it, Visits are counted by day only.",
+    analyticsEngineMissing: (names: string) =>
+      `Set up only in part - ${names} missing - so Visits still go to the database directly.`,
+    analyticsEngineSteps: [
+      'Uncomment the binding in wrangler.jsonc: "analytics_engine_datasets": [{ "binding": "VISIT_EVENTS", "dataset": "linkstead_visits" }].',
+      "Set CF_ACCOUNT_ID, your Cloudflare account ID, as a variable of the Worker.",
+      "Create a Cloudflare API token with Account → Account Analytics → Read, and add it as the secret CF_API_TOKEN.",
+      "Deploy again. All three are needed; with one missing, Visits keep going to the database."
+    ],
+    checkOff: "Switch off",
+    checkOffBody:
+      "Nothing is looked up any more: new Targets are not checked, the daily check does not run, and visitors are not warned - Links marked unsafe open like any other. The marks are kept, and count again once it is switched back on.",
+    checkOffTitle: "Switch the Safety Check off for the whole Organization?",
+    checkOn: "Switch on",
+    checkSwitchedOff:
+      "Switched off by a System Administrator: no Target is checked and no visitor is warned. The key is still set.",
+    docs: "The provider's documentation",
+    exemptBadge: "Exempt",
+    failing: "Set up, but not working",
+    howTo: "How to set it up",
+    lastRun: (at: string) => `Last run ${at}`,
+    lastRunFailed: (at: string, detail: string) => `Last run ${at} failed: ${detail}`,
+    lead: "The outside services this installation can be connected to. They are set up on the platform - secrets and bindings of the Worker - not here; this page shows whether each one is there and works.",
+    loading: "Trying each service...",
+    logos: "Logo storage (R2)",
+    logosAbout: "Keeps the logos of QR codes and of this UI. Without it, nothing can carry a logo.",
+    logosSteps: [
+      'The bucket named in wrangler.jsonc ("binding": "LOGOS") is created on the first deploy.',
+      "If it is missing, create an R2 bucket in the Cloudflare dashboard, bind it to the Worker as LOGOS, and deploy again."
+    ],
+    neverRan: "Its scheduled job has not run yet.",
+    noLongerListed: "No longer listed - the exemption can be withdrawn",
+    noSafetyLinks: "No Link is marked unsafe or exempt.",
+    safeBrowsing: "Google Safe Browsing",
+    safeBrowsingAbout:
+      "Checks each Target when it is set and every Target again each day. A Link whose Target is listed as phishing or malware warns its visitors instead of sending them on.",
+    safeBrowsingSteps: [
+      "In the Google Cloud Console, create or choose a project and enable the Safe Browsing API.",
+      "Create an API key under APIs & Services → Credentials, and restrict it to the Safe Browsing API.",
+      "In the Cloudflare dashboard, open the Worker → Settings → Variables and Secrets and add the secret SAFE_BROWSING_KEY - or run: pnpm exec wrangler secret put SAFE_BROWSING_KEY",
+      'Come back here: it should say "Working".'
+    ],
+    safetyLinks: "Links marked unsafe or exempt",
+    safetyLinksCount: (unsafe: number, exempt: number) => `${unsafe} warning visitors, ${exempt} exempt`,
+    stillListed: (since: string) => `Listed since ${since}`,
+    title: "Integrations",
+    working: "Working"
+  },
   keys: {
     active: "In use",
     docs: "API documentation (Swagger)",
@@ -324,6 +384,7 @@ const en = {
   linkForms: {
     back: "Back",
     badgeArchived: "Archived",
+    badgeExempt: "Exempt from the Safety Check",
     badgeExpired: "Expired",
     badgeExpires: (at: string) => `Expires ${at}`,
     badgeOff: "Switched off",
@@ -356,8 +417,18 @@ const en = {
     entryDeleted: "Deleted the Link",
     entryMovedFrom: "Moved the Link from",
     entryRedirectFrom: "Changed the Redirect Type from",
+    entrySafety: {
+      exempted: (target: string) => `Exempted the Target ${target} from the Safety Check`,
+      "exemption-ended": (target: string) => `The exemption for ${target} ended with the change of Target`,
+      "saved-unsafe": (target: string) => `Saved the Target ${target} although Google Safe Browsing lists it`,
+      unexempted: (target: string) => `Withdrew the exemption of the Target ${target}`
+    },
     entryTargetFrom: "Changed the Target from",
     entryTo: "to",
+    exemptionEnds:
+      "A System Administrator exempted the current Target from the Safety Check. The exemption ends with this change; the new Target is checked like any other.",
+    exemptNotice:
+      "A System Administrator exempted this Target from the Safety Check: visitors are sent on without the warning. The exemption ends if the Target changes.",
     expiredNotice: (at: string) =>
       `The Link expired at ${at}; visitors see the expired page. Set a new date under "Password and expiry" to open it again.`,
     group: "Group",
@@ -389,6 +460,9 @@ const en = {
     resetPreview: "Drop the preview set by hand",
     resetPreviewAfter: ", and use the new Target's own title, description and image when the Link is pasted in a chat.",
     review: "Review",
+    saveUnsafe: "Save anyway",
+    saveUnsafeHint:
+      "Saved anyway, the Link warns its visitors until a System Administrator exempts its Target - for a listing you know to be wrong.",
     sentOn: (url: string) => `Whoever opens ${url} will be sent to the new Target as soon as it changes.`,
     statusOff: "Switched the Link off",
     statusOffBySystem: "Switched the Link off (as System Administrator)",
@@ -396,7 +470,7 @@ const en = {
     totalAbout: "About",
     totalVisits: "visits in all.",
     unsafeNotice: (since: string) =>
-      `Since ${since}, Google Safe Browsing lists this Target as unsafe (phishing or malware). Visitors see a warning instead of being sent on. Check the Target, or change it to another.`,
+      `Since ${since}, Google Safe Browsing lists this Target as unsafe (phishing or malware). Visitors see a warning instead of being sent on. Check the Target, or change it to another. If you are sure it is safe, ask a System Administrator to exempt it.`,
     visitCount: (count: string) => `${count} visits`,
     visits: "Visits",
     visitsChart: (total: string, days: number, peak: string) =>
@@ -549,6 +623,8 @@ const en = {
     currentUnit: (unit: string) => `Unit shown: ${unit}. Change Unit`,
     export: "Export data",
     exportLead: "Everything, to move to another installation.",
+    integrations: "Integrations",
+    integrationsLead: "Which outside services are set up and working, the Safety Check, and the Links it marked.",
     keys: "API Keys",
     keysLead: "Let another application create and read the Unit's Links. A key belongs to the Unit, not to a person.",
     language: "Language and time zone",
@@ -670,6 +746,7 @@ const en = {
     "already-reserved": "This code is already reserved.",
     "bad-brand-color": "Choose a colour dark enough for white text on it.",
     "bad-email-domains": "One of the email domains is not a domain, such as example.org.",
+    "bad-exemption": "The exemption could not be read. Please reload the page and try again.",
     "bad-language": "This language is not available.",
     "bad-name": "Please enter a name (200 characters at most).",
     "bad-note": "The note is too long (1000 characters at most).",
@@ -699,6 +776,7 @@ const en = {
     "not-a-member": "This person is not a member of the Unit.",
     "not-an-admin": "This person is not a System Administrator.",
     "not-signed-in": "The session has ended. Please sign in again.",
+    "not-unsafe": "Google Safe Browsing does not list this Target, so there is nothing to exempt.",
     "rate-limited": "The API Key has made too many calls this minute.",
     "same-unit": "The Link already belongs to this Unit.",
     "target-changed": "Someone else just changed the Target. Look at the current one and try again.",

@@ -1,4 +1,4 @@
-import { FolderIcon, ShieldAlertIcon } from "lucide-react";
+import { FolderIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import {
   Badge,
@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { isPermanent, REDIRECT_TYPES, type RedirectType } from "../../domain/redirect";
 import { checkTarget } from "../../domain/target";
 import { dayIn } from "../../domain/time-zone";
-import { api, type HistoryEntry, type Link, type LinkGroup, type Visits } from "../api";
+import { ApiFailure, api, type HistoryEntry, type Link, type LinkGroup, type Visits } from "../api";
 import { text } from "../i18n";
 import { messageOf } from "../messages";
 import { organization } from "../organization";
@@ -83,6 +83,8 @@ const entryKey = (entry: HistoryEntry): string => {
       return `${entry.at}-unit-${entry.newUnitName}`;
     case "status":
       return `${entry.at}-status-${entry.enabled}`;
+    case "safety":
+      return `${entry.at}-safety-${entry.change}`;
     default:
       return `${entry.at}-${entry.kind}`;
   }
@@ -114,6 +116,9 @@ const EntryText = ({ entry }: { entry: HistoryEntry }) => {
   }
   if (entry.kind === "deleted") {
     return <p className='font-medium text-destructive'>{t.entryDeleted}</p>;
+  }
+  if (entry.kind === "safety") {
+    return <p className='break-all'>{t.entrySafety[entry.change](entry.target)}</p>;
   }
   return <p>{statusText(entry)}</p>;
 };
@@ -394,6 +399,29 @@ const DetailsForm = ({
   );
 };
 
+/** Whether the server refused a Target because the Safety Check lists it - which a person may overrule. */
+const isListedRefusal = (failure: unknown): boolean =>
+  failure instanceof ApiFailure && failure.code === "bad-target" && failure.problem === "unsafe";
+
+/**
+ * What to offer when the Safety Check lists the Target typed: the reason, and "Save anyway", which
+ * keeps it with visitors warned until a System Administrator exempts it (ADR-0010).
+ */
+const ListedTarget = ({ busy, onSave }: { busy: boolean; onSave: () => void }) => (
+  <div className='space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm'>
+    <p className='flex items-start gap-1.5 text-destructive'>
+      <ShieldAlertIcon aria-hidden='true' className='mt-0.5 size-4 shrink-0' />
+      <span>{text().problems["bad-target:unsafe"]}</span>
+    </p>
+    <p className='text-muted-foreground'>{t.saveUnsafeHint}</p>
+    <div className='flex justify-end'>
+      <Button disabled={busy} onClick={onSave} variant='danger'>
+        {t.saveUnsafe}
+      </Button>
+    </div>
+  </div>
+);
+
 /**
  * Changes the Target in two steps: type the new one, then confirm it beside the old one. The second
  * step is the confirmation the rule asks for - the write happens only from its button.
@@ -414,24 +442,31 @@ const TargetForm = ({
   const [resetPreview, setResetPreview] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** The Safety Check listed the Target typed: saving it now is the person's own choice. */
+  const [listed, setListed] = useState(false);
   const next = draft.trim();
 
   const review = (event: FormEvent) => {
     event.preventDefault();
     const problem = next === link.target ? "unchanged" : checkTarget(next, [window.location.hostname]);
     setError(problem ? messageOf({ code: "bad-target", problem }) : "");
+    setListed(false);
     setReviewing(!problem);
   };
 
-  const change = async () => {
+  const change = async (saveUnsafe = false) => {
     setBusy(true);
     setError("");
     try {
-      onChanged(await api.changeTarget(link.code, next, link.target, hasOwnPreview && resetPreview));
+      onChanged(await api.changeTarget(link.code, next, link.target, hasOwnPreview && resetPreview, saveUnsafe));
       onDone();
     } catch (failure) {
-      setError(messageOf(failure));
-      setReviewing(false);
+      if (isListedRefusal(failure)) {
+        setListed(true);
+      } else {
+        setError(messageOf(failure));
+        setReviewing(false);
+      }
       setBusy(false);
     }
   };
@@ -465,14 +500,18 @@ const TargetForm = ({
             </span>
           </label>
         )}
+        {link.safetyExempt && <p className='rounded-lg border p-3'>{t.exemptionEnds}</p>}
         <p className='text-muted-foreground'>{t.loggedWithEmail}</p>
+        {listed && <ListedTarget busy={busy} onSave={() => change(true)} />}
         <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
           <Button disabled={busy} onClick={() => setReviewing(false)}>
             {t.back}
           </Button>
-          <Button disabled={busy} onClick={change} variant='primary'>
-            {busy ? t.changing : t.changeTarget}
-          </Button>
+          {!listed && (
+            <Button disabled={busy} onClick={() => change()} variant='primary'>
+              {busy ? t.changing : t.changeTarget}
+            </Button>
+          )}
         </div>
       </div>
     );
@@ -606,7 +645,8 @@ const StatusBadge = ({ link }: { link: Link }) => (
     {link.expiresAt && !isPast(link.expiresAt) && (
       <Badge tone='muted'>{t.badgeExpires(formatDateTime(link.expiresAt))}</Badge>
     )}
-    {link.unsafeSince && <Badge tone='danger'>{t.badgeUnsafe}</Badge>}
+    {link.warnsVisitors && <Badge tone='danger'>{t.badgeUnsafe}</Badge>}
+    {link.safetyExempt && <Badge tone='muted'>{t.badgeExempt}</Badge>}
     {link.archived && <Badge tone='muted'>{t.badgeArchived}</Badge>}
   </>
 );
@@ -614,10 +654,16 @@ const StatusBadge = ({ link }: { link: Link }) => (
 /** What a visitor meets instead of the Target, said under the Link where it is not simply sent on. */
 const LinkNotices = ({ link, lockedBySystem }: { link: Link; lockedBySystem: boolean }) => (
   <>
-    {link.unsafeSince && (
+    {link.warnsVisitors && link.unsafeSince && (
       <p className='flex items-start gap-1.5 rounded-md bg-destructive/10 p-2 text-destructive text-xs'>
         <ShieldAlertIcon aria-hidden='true' className='mt-px size-3.5 shrink-0' />
         <span>{t.unsafeNotice(formatDate(link.unsafeSince))}</span>
+      </p>
+    )}
+    {link.safetyExempt && (
+      <p className='flex items-start gap-1.5 rounded-md bg-muted p-2 text-muted-foreground text-xs'>
+        <ShieldCheckIcon aria-hidden='true' className='mt-px size-3.5 shrink-0' />
+        <span>{t.exemptNotice}</span>
       </p>
     )}
     {link.enabled && link.expiresAt && isPast(link.expiresAt) && (
@@ -751,7 +797,9 @@ export {
   GroupForm,
   HistoryList,
   HistoryPanel,
+  isListedRefusal,
   LinkNotices,
+  ListedTarget,
   number,
   RedirectForm,
   RedirectSelect,

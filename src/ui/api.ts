@@ -2,6 +2,7 @@ import type { Language } from "../domain/organization";
 import { stretchPassword } from "../domain/password";
 import { DEFAULT_QR_STYLE, type QrShape, type QrStyle } from "../domain/qr-style";
 import type { RedirectType } from "../domain/redirect";
+import type { SafetyChange } from "../domain/safety";
 
 /** The one place the UI talks to the server. Every screen goes through `api`. */
 
@@ -28,8 +29,12 @@ type Link = {
   createdAt: string;
   /** Put away from the list. It still opens. */
   archived: boolean;
-  /** Since when the daily check has found the Target listed as unsafe, or null. */
+  /** Since when the Safety Check has found the Target listed as unsafe, or null - also while it is off. */
   unsafeSince: string | null;
+  /** A System Administrator vouched for this very Target (ADR-0010). */
+  safetyExempt: boolean;
+  /** Whether visitors meet the warning instead of the Target now. */
+  warnsVisitors: boolean;
   /** When it stops opening, or null for never. */
   expiresAt: string | null;
   /** Whether visitors must give a password first. */
@@ -44,8 +49,27 @@ type HistoryEntry = { at: string; by: Author } & (
   | { kind: "redirect"; oldType: RedirectType; newType: RedirectType }
   | { kind: "unit"; oldUnitName: string; newUnitName: string }
   | { kind: "status"; enabled: boolean; bySystem: boolean }
+  | { kind: "safety"; change: SafetyChange; target: string }
   | { kind: "deleted" }
 );
+/** How an Integration stands: answering, set up but failing (and why), or not set up. */
+type IntegrationStatus = { status: "working" | "failing" | "absent"; problem: string | null };
+type JobRun = { ranAt: string; ok: boolean; detail: string } | null;
+/** A Link the Safety Check marked, or a System Administrator exempted. */
+type SafetyLink = {
+  code: string;
+  name: string;
+  unitName: string;
+  target: string;
+  unsafeSince: string | null;
+  exempt: boolean;
+};
+type Integrations = {
+  safeBrowsing: IntegrationStatus & { enabled: boolean; lastRun: JobRun };
+  analyticsEngine: IntegrationStatus & { missing: string[]; lastRun: JobRun };
+  logos: IntegrationStatus;
+  safetyLinks: SafetyLink[];
+};
 type UnitOverview = { id: number; name: string; linkCount: number; managers: string[] };
 type ReservedCode = { code: string; note: string; createdAt: string };
 /** A Link as a System Administrator finds it: with the Unit that owns it and its history. */
@@ -59,6 +83,8 @@ type NewLinkInput = {
   groupId?: number | null;
   /** 302 when left out. */
   redirectType?: RedirectType;
+  /** Keeps a Target the Safety Check lists: the Link warns its visitors until it is exempted. */
+  saveUnsafe?: boolean;
 };
 /** A Group: a Unit's own way of sorting its Links. */
 type LinkGroup = { id: number; name: string; linkCount: number };
@@ -185,6 +211,7 @@ const api = {
   adminFindLink: (code: string) => call<FoundLink>("GET", `/api/admin/links/${encodeURIComponent(code)}`),
   adminGrant: (email: string) =>
     call<{ email: string; setupUrl: string | null }>("POST", "/api/admin/admins", { email }),
+  adminIntegrations: () => call<Integrations>("GET", "/api/admin/integrations"),
   adminLogo: () => call<{ set: boolean }>("GET", "/api/admin/qr-logo"),
   adminLogoPreview: () => svg("/api/admin/qr-preview"),
   adminMergeUnit: (unitId: number, intoUnitId: number) =>
@@ -205,6 +232,10 @@ const api = {
   adminRevoke: (email: string) => call<void>("DELETE", `/api/admin/admins/${encodeURIComponent(email)}`),
   adminSaveSettings: (settings: Partial<OrganizationSettings>) =>
     call<Organization>("PUT", "/api/admin/settings", settings),
+  /** Gives a Safety Exemption for the Target shown, or withdraws it (ADR-0010). */
+  adminSetExemption: (code: string, exempt: boolean, expectedTarget: string) =>
+    call<Link>("PUT", `/api/admin/links/${code}/safety-exemption`, { exempt, expectedTarget }),
+  adminSetSafetyCheck: (enabled: boolean) => call<{ enabled: boolean }>("PUT", "/api/admin/safety-check", { enabled }),
   adminUnits: () => call<{ units: UnitOverview[] }>("GET", "/api/admin/units"),
   adminUnreserve: (code: string) => call<void>("DELETE", `/api/admin/reserved-codes/${code}`),
   adminUploadLogo: (file: File) => upload("/api/admin/qr-logo", file),
@@ -236,8 +267,8 @@ const api = {
   },
   /** Whether the installation still waits for its first System Administrator. */
   bootstrapState: () => call<{ hasUnits: boolean; needed: boolean; secretSet: boolean }>("GET", "/api/bootstrap"),
-  changeTarget: (code: string, target: string, expectedTarget: string, resetPreview = false) =>
-    call<Link>("PUT", `/api/links/${code}/target`, { expectedTarget, resetPreview, target }),
+  changeTarget: (code: string, target: string, expectedTarget: string, resetPreview = false, saveUnsafe = false) =>
+    call<Link>("PUT", `/api/links/${code}/target`, { expectedTarget, resetPreview, saveUnsafe, target }),
   createGroup: (unitId: number, name: string) => call<LinkGroup>("POST", `/api/units/${unitId}/groups`, { name }),
   createKey: (unitId: number, name: string) =>
     call<{ id: number; key: string; name: string }>("POST", `/api/units/${unitId}/keys`, { name }),
@@ -315,6 +346,8 @@ export {
   type FoundLink,
   type HistoryEntry,
   type HourlyVisits,
+  type Integrations,
+  type JobRun,
   type Link,
   type LinkGroup,
   type LogoChoice,
@@ -325,6 +358,7 @@ export {
   type Preview,
   type ReservedCode,
   type Role,
+  type SafetyLink,
   type UnitMembership,
   type UnitOverview,
   type UnitVisits,

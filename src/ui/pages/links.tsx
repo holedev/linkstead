@@ -41,7 +41,7 @@ import { useSession } from "../session";
 import { useLoaded } from "../use-loaded";
 import { BulkCreateDialog, ZipButtons } from "./bulk-create";
 import { FolderGrid, GroupNameForm } from "./groups";
-import { RedirectSelect } from "./link-forms";
+import { isListedRefusal, ListedTarget, RedirectSelect } from "./link-forms";
 import { LinkRow, LinkTableHeader } from "./link-row";
 
 const EMPTY = { code: "", name: "", note: "", target: "" };
@@ -72,23 +72,33 @@ const CreateLinkForm = ({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<Link | null>(null);
-  const set = (field: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
+  /** The Safety Check listed the Target typed: saving it anyway is the person's own choice. */
+  const [listed, setListed] = useState(false);
+  const set = (field: keyof typeof EMPTY) => (event: { target: { value: string } }) => {
+    setListed(false);
     setForm((previous) => ({ ...previous, [field]: event.target.value }));
+  };
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const save = async (saveUnsafe: boolean) => {
     setBusy(true);
     setError("");
     try {
-      const link = await api.createLink({ ...form, groupId, redirectType, unitId });
+      const link = await api.createLink({ ...form, groupId, redirectType, saveUnsafe, unitId });
       setCreated(link);
       setForm(EMPTY);
+      setListed(false);
       setRedirectType(DEFAULT_REDIRECT_TYPE);
       onCreated(link);
     } catch (failure) {
-      setError(messageOf(failure));
+      setListed(isListedRefusal(failure));
+      setError(isListedRefusal(failure) ? "" : messageOf(failure));
     }
     setBusy(false);
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    save(false);
   };
 
   if (created) {
@@ -171,6 +181,7 @@ const CreateLinkForm = ({
         {(props) => <textarea {...props} maxLength={1000} onChange={set("note")} rows={2} value={form.note} />}
       </Field>
       <ErrorText>{error}</ErrorText>
+      {listed && <ListedTarget busy={busy} onSave={() => save(true)} />}
       <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
         <Button onClick={onDone}>{common.cancel}</Button>
         <Button disabled={busy} type='submit' variant='primary'>

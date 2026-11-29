@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { INTEGRATION_JOBS } from "../domain/integration";
 import type { RedirectType } from "../domain/redirect";
+import { SAFETY_CHANGES } from "../domain/safety";
 
 /**
  * The whole model. Names follow CONTEXT.md: account = Account, unit = Unit, link = Link,
@@ -178,6 +180,11 @@ const links = sqliteTable(
      * Every change of it is recorded in `redirect_changes`, with who made it.
      */
     redirectType: integer("redirect_type").$type<RedirectType>().notNull().default(302),
+    /**
+     * The Target a System Administrator gave a Safety Exemption for (ADR-0010). It holds only while
+     * it is still the Target, and a change of Target clears it.
+     */
+    safetyExemptTarget: text("safety_exempt_target"),
     /** Target - the only column here that is expected to change. */
     target: text("target").notNull(),
     unitId: integer("unit_id")
@@ -344,11 +351,50 @@ const organization = sqliteTable("organization", {
   /** `en` or `vi`: the language of the UI and of the pages visitors meet. */
   language: text("language", { enum: ["en", "vi"] }).notNull(),
   name: text("name").notNull(),
+  /**
+   * Whether the Safety Check runs, where the installation has a key for it. A System Administrator
+   * may switch it off without reaching the platform's settings; off, nothing is looked up and
+   * nobody is warned.
+   */
+  safetyCheckEnabled: integer("safety_check_enabled", { mode: "boolean" }).notNull().default(true),
   /** An IANA zone: the days Visits are counted under, and how an expiry is read. */
   timeZone: text("time_zone").notNull(),
   /** The logo the UI shows in its header and as its icon, as a storage key. Not the QR's. */
   uiLogoKey: text("ui_logo_key"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+});
+
+/**
+ * What happened to a Link's safety, and who did it (ADR-0010): a System Administrator exempted its
+ * Target or withdrew that, a change of Target ended an exemption, or a person saved a Target the
+ * Safety Check listed. `target` is the Target it was about.
+ */
+const safetyChanges = sqliteTable(
+  "safety_changes",
+  {
+    byAccountId: integer("by_account_id").references(() => accounts.id),
+    byApiKeyId: integer("by_api_key_id").references(() => apiKeys.id),
+    change: text("change", { enum: SAFETY_CHANGES }).notNull(),
+    createdAt: createdAt(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    linkId: integer("link_id")
+      .notNull()
+      .references(() => links.id),
+    target: text("target").notNull()
+  },
+  (table) => [index("safety_changes_link_idx").on(table.linkId)]
+);
+
+/**
+ * The last run of each scheduled job that talks to an Integration - the daily Safety Check, the
+ * quarter-hourly rollup - and whether it worked, so a System Administrator can see it runs.
+ */
+const integrationRuns = sqliteTable("integration_runs", {
+  /** What went wrong, in a few words; empty when it worked. */
+  detail: text("detail").notNull().default(""),
+  name: text("name", { enum: INTEGRATION_JOBS }).primaryKey(),
+  ok: integer("ok", { mode: "boolean" }).notNull(),
+  ranAt: integer("ran_at", { mode: "timestamp_ms" }).notNull()
 });
 
 /**
@@ -367,6 +413,7 @@ export {
   apiKeyUsage,
   dailyVisitSources,
   dailyVisits,
+  integrationRuns,
   linkGroups,
   linkPasswordFailures,
   links,
@@ -375,6 +422,7 @@ export {
   passwordSetups,
   redirectChanges,
   reservedCodes,
+  safetyChanges,
   sessions,
   statusChanges,
   targetChanges,

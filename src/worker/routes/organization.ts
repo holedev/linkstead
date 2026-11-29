@@ -67,7 +67,7 @@ const registerOrganizationRoutes = (
     if ("problem" in checked) {
       return c.json({ error: checked.problem }, 422);
     }
-    const saved = { ...checked.settings, uiLogoKey: current.uiLogoKey };
+    const saved = { ...current, ...checked.settings };
     await store.saveOrganization(saved, now());
     return c.json(presentOrganization(saved));
   });

@@ -1,11 +1,13 @@
 import type { Hono } from "hono";
 import { isAllowedEmail, normalizeEmail } from "../../domain/email";
+import type { JobRun, Probe } from "../../domain/integration";
 import { checkChosenCode, isWellFormedCode, normalizeCode } from "../../domain/link-code";
-import type { AppContext, AppDeps, AppEnv } from "../context";
+import { isExempt } from "../../domain/safety";
+import type { AppContext, AppDeps, AppEnv, IntegrationSetup } from "../context";
 import { positiveInt, readJson, text } from "../http";
 import type { LinkRecord, Store } from "../store";
 import { issueSetupLink } from "./auth";
-import { createLink, present, presentEntry } from "./links";
+import { createLink, linkView, present, presentEntry } from "./links";
 
 const MAX_NAME = 100;
 const MAX_NOTE = 200;
@@ -27,7 +29,89 @@ const linkInPath = async (c: AppContext, store: Store): Promise<LinkRecord | nul
   return isWellFormedCode(code) ? await store.findLink(code) : null;
 };
 
-const registerAdminRoutes = (app: Hono<AppEnv>, { store, now = () => new Date(), checkSafety }: AppDeps) => {
+/** What Analytics Engine needs, by the names the platform's settings give them. */
+const ANALYTICS_ENGINE_PARTS = ["VISIT_EVENTS", "CF_ACCOUNT_ID", "CF_API_TOKEN"];
+
+/** How an Integration stands: answering, set up but failing (and why), or not set up at all. */
+const standing = async (configured: boolean, probe: (() => Promise<Probe>) | undefined) => {
+  if (!configured) {
+    return { problem: null, status: "absent" as const };
+  }
+  const tried = probe ? await probe() : ({ ok: true } as const);
+  return tried.ok
+    ? { problem: null, status: "working" as const }
+    : { problem: tried.problem, status: "failing" as const };
+};
+
+const presentRun = (run: JobRun) => run && { ...run, ranAt: run.ranAt.toISOString() };
+
+const registerAdminRoutes = (app: Hono<AppEnv>, deps: AppDeps) => {
+  const { store, now = () => new Date(), checkSafety } = deps;
+  /** What the installation is set up with: as the platform said, or as far as the app can tell. */
+  const integrations: IntegrationSetup = deps.integrations ?? {
+    analyticsEngine: { missing: deps.visitEvents ? [] : ANALYTICS_ENGINE_PARTS },
+    logos: { configured: Boolean(deps.logos) },
+    safeBrowsing: { configured: Boolean(checkSafety) }
+  };
+
+  // ── Integration ───────────────────────────────────────────────────────────
+  /**
+   * Every Integration, whether it is set up and answers - each is tried now - and how its
+   * scheduled job last ran; with the Links the Safety Check marked or a System Administrator
+   * exempted. Never a secret's value.
+   */
+  app.get("/api/admin/integrations", async (c) => {
+    const admin = systemAdmin(c);
+    if (admin instanceof Response) {
+      return admin;
+    }
+    const { safeBrowsing, analyticsEngine, logos } = integrations;
+    const [organization, runs, links, safety, events] = await Promise.all([
+      store.getOrganization(),
+      store.listJobRuns(),
+      store.listSafetyLinks(),
+      standing(safeBrowsing.configured, safeBrowsing.probe),
+      standing(analyticsEngine.missing.length === 0, analyticsEngine.probe)
+    ]);
+    return c.json({
+      analyticsEngine: {
+        ...events,
+        lastRun: presentRun(runs["visit-rollup"]),
+        // Some parts set and not all: Visits silently go to D1, which is worth saying.
+        missing: analyticsEngine.missing.length < ANALYTICS_ENGINE_PARTS.length ? analyticsEngine.missing : []
+      },
+      logos: { problem: null, status: logos.configured ? "working" : "absent" },
+      safeBrowsing: { ...safety, enabled: organization.safetyCheckEnabled, lastRun: presentRun(runs["safety-check"]) },
+      safetyLinks: links.map((link) => ({
+        code: link.code,
+        exempt: isExempt(link),
+        name: link.name,
+        target: link.target,
+        unitName: link.unitName,
+        unsafeSince: link.unsafeSince?.toISOString() ?? null
+      }))
+    });
+  });
+
+  /**
+   * Switches the Safety Check off or on for the whole Organization, for an administrator who cannot
+   * reach the platform's settings. Off, it is as if no key were set: nothing is looked up, and
+   * marks are kept but warn nobody until it is on again.
+   */
+  app.put("/api/admin/safety-check", async (c) => {
+    const admin = systemAdmin(c);
+    if (admin instanceof Response) {
+      return admin;
+    }
+    const enabled = (await readJson(c))?.enabled;
+    if (typeof enabled !== "boolean") {
+      return c.json({ error: "bad-settings" }, 422);
+    }
+    const current = await store.getOrganization();
+    await store.saveOrganization({ ...current, safetyCheckEnabled: enabled }, now());
+    return c.json({ enabled });
+  });
+
   // ── System Administrator ─────────────────────────────────────────────────────
   app.get("/api/admin/admins", async (c) => {
     const admin = systemAdmin(c);
@@ -241,7 +325,8 @@ const registerAdminRoutes = (app: Hono<AppEnv>, { store, now = () => new Date(),
     if (!(unitId && (await store.unitExists(unitId)))) {
       return c.json({ error: "unknown-unit" }, 404);
     }
-    return createLink(c, { checkSafety, store }, { accountId: admin.accountId, apiKeyId: null, unitId }, body, true);
+    const creator = { accountId: admin.accountId, apiKeyId: null, unitId };
+    return createLink(c, { checkSafety, now, store }, creator, body, true);
   });
 
   /** Looks a Link up by its Link Code, whichever Unit owns it, with its history. */
@@ -256,7 +341,7 @@ const registerAdminRoutes = (app: Hono<AppEnv>, { store, now = () => new Date(),
     }
     const unit = await store.findUnit(link.unitId);
     return c.json({
-      ...present(link, new URL(c.req.url).origin),
+      ...present(link, await linkView(c, store, checkSafety)),
       deletedAt: link.deletedAt?.toISOString() ?? null,
       history: (await store.listHistory(link.id)).map(presentEntry),
       unitName: unit?.name ?? ""
@@ -294,7 +379,40 @@ const registerAdminRoutes = (app: Hono<AppEnv>, { store, now = () => new Date(),
     if (!moved) {
       return c.json({ error: "link-moved" }, 409);
     }
-    return c.json({ ...present({ ...link, unitId: unit.id }, new URL(c.req.url).origin), unitName: unit.name });
+    const shown = await linkView(c, store, checkSafety);
+    return c.json({ ...present({ ...link, unitId: unit.id }, shown), unitName: unit.name });
+  });
+
+  /**
+   * Gives a Safety Exemption, `{"exempt": true, "expectedTarget"}`, or withdraws it (ADR-0010). Only
+   * for the Target the administrator was shown, and only one the Safety Check has marked: it is
+   * the answer to a listing known to be wrong, not a licence given in advance. Recorded with who.
+   */
+  app.put("/api/admin/links/:code/safety-exemption", async (c) => {
+    const admin = systemAdmin(c);
+    if (admin instanceof Response) {
+      return admin;
+    }
+    const link = await linkInPath(c, store);
+    if (!link || link.deletedAt) {
+      return c.json({ error: "unknown-link" }, 404);
+    }
+    const body = await readJson(c);
+    const exempt = body?.exempt;
+    if (typeof exempt !== "boolean") {
+      return c.json({ error: "bad-exemption" }, 422);
+    }
+    const expected = typeof body?.expectedTarget === "string" ? body.expectedTarget.trim() : null;
+    if (exempt && expected !== link.target) {
+      return c.json({ error: "target-changed", target: link.target }, 409);
+    }
+    if (exempt && !link.unsafeSince) {
+      return c.json({ error: "not-unsafe" }, 422);
+    }
+    const at = now();
+    await store.setSafetyExemption({ at, byAccountId: admin.accountId, exempt, linkId: link.id, target: link.target });
+    const shown = await linkView(c, store, checkSafety);
+    return c.json(present({ ...link, safetyExemptTarget: exempt ? link.target : null }, shown));
   });
 };
 

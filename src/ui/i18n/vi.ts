@@ -119,6 +119,10 @@ const vi: Messages = {
     disableBody: (url, unit) =>
       `Người mở ${url} - kể cả từ QR đã in - sẽ thấy trang thông báo link đã bị tắt. Vì bạn tắt với tư cách Quản trị hệ thống, ${unit} sẽ không tự bật lại được; chỉ Quản trị hệ thống bật lại được link này.`,
     disableTitle: (name, unit) => `Tắt link "${name}" của ${unit}`,
+    exempt: "Miễn trừ kiểm tra an toàn",
+    exemptBody: (target) =>
+      `Người mở link sẽ được chuyển tới ${target} mà không gặp trang cảnh báo, dù Google Safe Browsing đang liệt kê đích này. Chỉ làm vậy khi bạn biết chắc Google báo nhầm. Miễn trừ chỉ áp dụng cho đúng đích này và hết hiệu lực ngay khi đích thay đổi. Link vẫn được kiểm tra hằng ngày, và thao tác này được ghi vào lịch sử kèm email của bạn.`,
+    exemptTitle: (name) => `Miễn trừ kiểm tra an toàn cho "${name}"`,
     find: "Tìm",
     history: "Lịch sử thay đổi",
     keepOff: "Giữ link ở trạng thái tắt",
@@ -133,7 +137,11 @@ const vi: Messages = {
     moveTitle: (name) => `Chuyển link "${name}"`,
     moveTo: "Chuyển sang đơn vị",
     pickUnit: "Chọn đơn vị nhận",
-    title: "Tra cứu link"
+    title: "Tra cứu link",
+    unexempt: "Bỏ miễn trừ",
+    unexemptBody: (url) =>
+      `Chừng nào Google Safe Browsing còn liệt kê đích này, người mở ${url} sẽ lại gặp trang cảnh báo.`,
+    unexemptTitle: (name) => `Bỏ miễn trừ của "${name}"`
   },
   apiDocs: {
     failed: "Không tải được trang tài liệu. Bản mô tả API vẫn có ở",
@@ -230,6 +238,58 @@ const vi: Messages = {
     summary: (hour, total) => `${total} lượt mở theo giờ trong ngày, nhiều nhất lúc ${hour}:00`,
     title: "Theo giờ trong ngày"
   },
+  integrations: {
+    absent: "Chưa cài đặt",
+    analyticsEngine: "Workers Analytics Engine",
+    analyticsEngineAbout:
+      "Lượt mở đi qua Analytics Engine thay vì mỗi lượt một lần ghi vào cơ sở dữ liệu, và có thể xem theo giờ trong ngày suốt ba tháng gần nhất. Không có nó, lượt mở chỉ được đếm theo ngày.",
+    analyticsEngineMissing: (names) =>
+      `Mới cài một phần - còn thiếu ${names} - nên lượt mở vẫn ghi thẳng vào cơ sở dữ liệu.`,
+    analyticsEngineSteps: [
+      'Bỏ comment binding trong wrangler.jsonc: "analytics_engine_datasets": [{ "binding": "VISIT_EVENTS", "dataset": "linkstead_visits" }].',
+      "Đặt CF_ACCOUNT_ID (ID tài khoản Cloudflare) làm biến của Worker.",
+      "Tạo một API token Cloudflare có quyền Account → Account Analytics → Read, rồi thêm làm secret CF_API_TOKEN.",
+      "Deploy lại. Cần đủ cả ba; thiếu một thì lượt mở vẫn ghi vào cơ sở dữ liệu."
+    ],
+    checkOff: "Tắt",
+    checkOffBody:
+      "Từ giờ không tra cứu gì nữa: đích mới không được kiểm tra, lần kiểm tra hằng ngày không chạy, và người mở link không gặp cảnh báo - link bị đánh dấu không an toàn vẫn mở như bình thường. Dấu được giữ lại và có hiệu lực trở lại khi bật lên.",
+    checkOffTitle: "Tắt kiểm tra an toàn cho toàn bộ tổ chức?",
+    checkOn: "Bật",
+    checkSwitchedOff:
+      "Quản trị hệ thống đã tắt: không đích nào được kiểm tra và không người mở nào được cảnh báo. Khóa vẫn còn được đặt.",
+    docs: "Tài liệu của nhà cung cấp",
+    exemptBadge: "Được miễn trừ",
+    failing: "Đã cài nhưng không hoạt động",
+    howTo: "Cách cài đặt",
+    lastRun: (at) => `Lần chạy gần nhất ${at}`,
+    lastRunFailed: (at, detail) => `Lần chạy gần nhất ${at} bị lỗi: ${detail}`,
+    lead: "Các dịch vụ bên ngoài mà bản cài đặt này có thể kết nối. Chúng được cài trên nền tảng - secret và binding của Worker - chứ không phải ở đây; trang này cho biết từng dịch vụ đã có và có hoạt động hay không.",
+    loading: "Đang thử từng dịch vụ...",
+    logos: "Kho logo (R2)",
+    logosAbout: "Lưu logo của mã QR và của giao diện này. Không có nó thì không gì mang logo được.",
+    logosSteps: [
+      'Bucket ghi trong wrangler.jsonc ("binding": "LOGOS") được tạo ở lần deploy đầu tiên.',
+      "Nếu chưa có, hãy tạo một bucket R2 trong Cloudflare dashboard, gắn vào Worker với tên LOGOS, rồi deploy lại."
+    ],
+    neverRan: "Tác vụ định kỳ của nó chưa chạy lần nào.",
+    noLongerListed: "Không còn bị liệt kê - có thể bỏ miễn trừ",
+    noSafetyLinks: "Không có link nào bị đánh dấu không an toàn hay được miễn trừ.",
+    safeBrowsing: "Google Safe Browsing",
+    safeBrowsingAbout:
+      "Kiểm tra mỗi đích khi được đặt, và kiểm tra lại mọi đích mỗi ngày. Link có đích bị liệt kê là lừa đảo hoặc mã độc sẽ cảnh báo người mở thay vì chuyển họ đi.",
+    safeBrowsingSteps: [
+      "Trong Google Cloud Console, tạo hoặc chọn một project và bật Safe Browsing API.",
+      "Tạo một API key trong APIs & Services → Credentials, và giới hạn key chỉ dùng cho Safe Browsing API.",
+      "Trong Cloudflare dashboard, mở Worker → Settings → Variables and Secrets và thêm secret SAFE_BROWSING_KEY - hoặc chạy: pnpm exec wrangler secret put SAFE_BROWSING_KEY",
+      'Quay lại trang này: trạng thái phải là "Đang hoạt động".'
+    ],
+    safetyLinks: "Link bị đánh dấu không an toàn hoặc được miễn trừ",
+    safetyLinksCount: (unsafe, exempt) => `${unsafe} đang cảnh báo người mở, ${exempt} được miễn trừ`,
+    stillListed: (since) => `Bị liệt kê từ ${since}`,
+    title: "Tích hợp",
+    working: "Đang hoạt động"
+  },
   keys: {
     active: "Đang dùng",
     docs: "Tài liệu API (Swagger)",
@@ -318,6 +378,7 @@ const vi: Messages = {
   linkForms: {
     back: "Quay lại",
     badgeArchived: "Đã lưu trữ",
+    badgeExempt: "Được miễn trừ kiểm tra",
     badgeExpired: "Đã hết hạn",
     badgeExpires: (at) => `Hết hạn ${at}`,
     badgeOff: "Đã tắt",
@@ -349,8 +410,18 @@ const vi: Messages = {
     entryDeleted: "Xóa link",
     entryMovedFrom: "Chuyển link từ",
     entryRedirectFrom: "Đổi kiểu chuyển hướng từ",
+    entrySafety: {
+      exempted: (target) => `Miễn trừ kiểm tra an toàn cho đích ${target}`,
+      "exemption-ended": (target) => `Miễn trừ của đích ${target} hết hiệu lực vì đích đã đổi`,
+      "saved-unsafe": (target) => `Vẫn lưu đích ${target} dù Google Safe Browsing đang liệt kê`,
+      unexempted: (target) => `Bỏ miễn trừ của đích ${target}`
+    },
     entryTargetFrom: "Đổi đích từ",
     entryTo: "sang",
+    exemptionEnds:
+      "Quản trị hệ thống đã miễn trừ kiểm tra an toàn cho đích hiện tại. Miễn trừ sẽ hết hiệu lực khi đổi đích; đích mới được kiểm tra như mọi đích khác.",
+    exemptNotice:
+      "Quản trị hệ thống đã miễn trừ kiểm tra an toàn cho đích này: người mở được chuyển đi mà không gặp cảnh báo. Miễn trừ hết hiệu lực nếu đích thay đổi.",
     expiredNotice: (at) =>
       `Link đã hết hạn lúc ${at}; người mở đang thấy trang báo hết hạn. Đặt hạn mới trong "Mật khẩu và hạn dùng" để mở lại.`,
     group: "Nhóm",
@@ -382,6 +453,9 @@ const vi: Messages = {
     resetPreview: "Bỏ phần xem trước đã tự đặt",
     resetPreviewAfter: ", dùng tiêu đề, mô tả và ảnh của trang đích mới khi dán link vào Zalo, Facebook.",
     review: "Xem lại",
+    saveUnsafe: "Vẫn lưu",
+    saveUnsafeHint:
+      "Nếu vẫn lưu, link sẽ cảnh báo người mở cho đến khi Quản trị hệ thống miễn trừ đích này - dành cho trường hợp bạn biết chắc Google báo nhầm.",
     sentOn: (url) => `Người mở ${url} sẽ được chuyển tới đích mới ngay sau khi đổi.`,
     statusOff: "Tắt link",
     statusOffBySystem: "Tắt link (với tư cách Quản trị hệ thống)",
@@ -389,7 +463,7 @@ const vi: Messages = {
     totalAbout: "Tổng cộng khoảng",
     totalVisits: "lượt mở.",
     unsafeNotice: (since) =>
-      `Từ ${since}, Google Safe Browsing xếp đích này vào danh sách không an toàn (lừa đảo hoặc mã độc). Người mở link đang gặp trang cảnh báo thay vì được chuyển đi. Hãy kiểm tra trang đích, hoặc đổi sang đích khác.`,
+      `Từ ${since}, Google Safe Browsing xếp đích này vào danh sách không an toàn (lừa đảo hoặc mã độc). Người mở link đang gặp trang cảnh báo thay vì được chuyển đi. Hãy kiểm tra trang đích, hoặc đổi sang đích khác. Nếu chắc chắn trang an toàn, hãy nhờ Quản trị hệ thống miễn trừ.`,
     visitCount: (count) => `${count} lượt mở`,
     visits: "Lượt mở",
     visitsChart: (total, days, peak) => `Khoảng ${total} lượt mở trong ${days} ngày, nhiều nhất ${peak} một ngày`,
@@ -537,6 +611,8 @@ const vi: Messages = {
     currentUnit: (unit) => `Đơn vị đang chọn: ${unit}. Đổi đơn vị`,
     export: "Xuất dữ liệu",
     exportLead: "Toàn bộ dữ liệu, để chuyển sang một nơi cài đặt khác.",
+    integrations: "Tích hợp",
+    integrationsLead: "Dịch vụ bên ngoài nào đã cài và đang hoạt động, kiểm tra an toàn, và các link nó đã đánh dấu.",
     keys: "Khóa API",
     keysLead: "Cho một ứng dụng khác tạo và đọc link của đơn vị. Khóa thuộc về đơn vị, không thuộc về một người.",
     language: "Ngôn ngữ và múi giờ",
@@ -655,6 +731,7 @@ const vi: Messages = {
     "already-reserved": "Mã này đã được dành riêng rồi.",
     "bad-brand-color": "Hãy chọn màu đủ đậm để chữ trắng trên nó vẫn đọc rõ.",
     "bad-email-domains": "Có một tên miền email không hợp lệ, ví dụ đúng: example.org.",
+    "bad-exemption": "Không đọc được yêu cầu miễn trừ. Hãy tải lại trang và thử lại.",
     "bad-language": "Ngôn ngữ này chưa có.",
     "bad-name": "Hãy nhập tên (tối đa 200 ký tự).",
     "bad-note": "Ghi chú quá dài (tối đa 1000 ký tự).",
@@ -683,6 +760,7 @@ const vi: Messages = {
     "not-a-member": "Người này không phải thành viên của đơn vị.",
     "not-an-admin": "Người này không phải Quản trị hệ thống.",
     "not-signed-in": "Phiên đăng nhập đã hết. Hãy đăng nhập lại.",
+    "not-unsafe": "Google Safe Browsing không liệt kê đích này, nên không có gì để miễn trừ.",
     "rate-limited": "Khóa API đã gọi quá nhiều lần trong một phút.",
     "same-unit": "Link đang thuộc đơn vị này rồi.",
     "target-changed": "Đích vừa được người khác đổi. Hãy xem lại đích hiện tại rồi thử lại.",

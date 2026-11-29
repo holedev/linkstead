@@ -117,6 +117,7 @@ describe("the whole installation", () => {
       "organization",
       "redirect_changes",
       "reserved_codes",
+      "safety_changes",
       "status_changes",
       "target_changes",
       "unit_changes",
