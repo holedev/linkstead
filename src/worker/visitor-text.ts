@@ -12,6 +12,12 @@ type NoticeKind = "unknown" | "disabled" | "deleted" | "expired" | "unsafe";
 
 type NoticeText = { title: string; body: string; advice: string };
 
+/**
+ * What the introduction shows a picture of. `safety` is shown only while the Safety Check runs: the
+ * page must not promise what this installation does not do.
+ */
+type FeatureId = "target" | "qr" | "units" | "visits" | "safety";
+
 type VisitorText = {
   notice: Record<NoticeKind, NoticeText>;
   addressOpened: string;
@@ -41,19 +47,14 @@ type VisitorText = {
     steps: { title: string; text: string }[];
     forUnits: string;
     forUnitsLead: string;
-    features: { title: string; text: string }[];
+    /** In the order shown, each beside its picture (`illustrations.tsx`). */
+    features: { id: FeatureId; title: string; text: string }[];
     developers: string;
     apiDocs: string;
     openedOne: string;
     openedOneBody: string;
-    demo: {
-      label: string;
-      printed: string;
-      leadsTo: string;
-      before: string;
-      today: string;
-      note: string;
-    };
+    /** The picture at the top: what it shows, and the label on the address printed in it. */
+    hero: { label: string; printed: string };
     description: string;
   };
 };
@@ -65,40 +66,33 @@ const en: VisitorText = {
   destination: "Destination",
   landing: {
     apiDocs: "API documentation",
-    demo: {
-      before: "in March",
-      label: "An example of a link",
-      leadsTo: "Leads to",
-      note: "The printed poster needs no reprint - only where it leads changes.",
-      printed: "Link printed on a poster",
-      today: "today"
-    },
-    description: "{name}'s permanent short links and QR codes: printed once, pointed wherever they need to go.",
+    description: "{name}'s permanent links and QR codes: printed once, pointed wherever they need to go.",
     developers: "Developers: see the",
     features: [
       {
-        text: "A link belongs to a unit, not to a person. When whoever looked after it moves on, it stays.",
-        title: "Owned by units, not people"
+        id: "target",
+        text: "A link's code never changes; where it leads can, at any time. Each change is confirmed with the old and the new destination side by side, and recorded with who made it and when. A deleted link keeps its code, so nothing printed ever leads somewhere new by itself.",
+        title: "Change where it leads, with care"
       },
       {
-        text: "A link's code is never changed, deleted or given to something else. A link no longer needed is switched off.",
-        title: "Never lost"
-      },
-      {
-        text: "QR codes carry the organization's or the unit's logo, in several looks, as SVG or PNG for print.",
+        id: "qr",
+        text: "A QR code carries the link, never its destination, so it can go on posters, books and badges. It shows the organization's or the unit's logo, drawn in squares or dots, ready to print as SVG or PNG.",
         title: "QR codes with a logo"
       },
       {
-        text: "Openings are counted per day, leaving out the previews chat apps make on their own.",
-        title: "Visits per day"
+        id: "units",
+        text: "A link belongs to a unit - a department, an office, a journal - so it stays when whoever looked after it moves on. Each unit looks after its own links, members and API keys, and its own software can create and update links through the API.",
+        title: "Owned by units, not people"
       },
       {
-        text: "No IP address, and nothing that could tell who opened a link, is kept - a device is only counted by its kind.",
-        title: "Respectful of visitors"
+        id: "visits",
+        text: "Openings are counted per day, by country, referring site, device and browser, leaving out the previews chat apps make on their own. No IP address, and nothing that could tell who opened a link, is kept.",
+        title: "Visits, without watching visitors"
       },
       {
-        text: "A unit's own software can create and update links through the API, with the unit's own key.",
-        title: "An API for applications"
+        id: "safety",
+        text: "Every destination is checked with Google Safe Browsing when it is set, and again every day. If one is listed as phishing or malware, visitors are warned before they go on.",
+        title: "Checked for safety"
       }
     ],
     forUnits: "For the units of {name}",
@@ -106,9 +100,13 @@ const en: VisitorText = {
       "Accounts are invited by a unit's manager. Each unit looks after its own links, members and API keys.",
     headline: "Links and QR codes that",
     headlineStress: "last",
+    hero: {
+      label: "A link printed on a poster is opened on a phone, and leads to its new destination",
+      printed: "Printed link"
+    },
     howItWorks: "How it works",
     howItWorksLead: "Three steps, and a printed QR code never has to be printed again because its destination moved.",
-    lead: "Each publication, event or article gets a short address under {name}'s own domain. The address never changes; where it leads can be updated at any time, even after its QR code has been printed.",
+    lead: "Each publication, event or article gets an address under {name}'s own domain. The address never changes; where it leads can be updated at any time, even after its QR code has been printed.",
     openedOne: "Just opened one of these links?",
     openedOneBody:
       "Every link reads {address}. If one shows an error page, check the code, or contact the unit that published it.",
@@ -169,7 +167,7 @@ const en: VisitorText = {
   },
   whatIsThis: "What is this?",
   whatIsThisBody:
-    "{name}'s own short links and QR codes. Every link reads {address} and is managed by one of its units."
+    "{name}'s own permanent links and QR codes. Every link reads {address} and is managed by one of its units."
 };
 
 const vi: VisitorText = {
@@ -179,50 +177,47 @@ const vi: VisitorText = {
   destination: "Trang đích",
   landing: {
     apiDocs: "tài liệu API",
-    demo: {
-      before: "tháng 3",
-      label: "Ví dụ một liên kết",
-      leadsTo: "Dẫn tới",
-      note: "Poster đã in không cần in lại - chỉ trang đích thay đổi.",
-      printed: "Liên kết in trên poster",
-      today: "hôm nay"
-    },
-    description: "Đường dẫn ngắn và mã QR bền vững của {name} - in một lần, đổi trang đích bất cứ lúc nào.",
+    description: "Liên kết và mã QR bền vững của {name} - in một lần, đổi trang đích bất cứ lúc nào.",
     developers: "Lập trình viên: xem",
     features: [
       {
-        text: "Liên kết thuộc về đơn vị, không thuộc về một người. Người phụ trách đổi việc, liên kết vẫn ở lại.",
-        title: "Của đơn vị, không của cá nhân"
+        id: "target",
+        text: "Mã liên kết không bao giờ đổi; nơi nó dẫn tới thì đổi được bất cứ lúc nào. Mỗi lần đổi đều phải xác nhận, thấy rõ trang đích cũ và mới, và được ghi lại ai đổi, khi nào. Liên kết đã xóa vẫn giữ mã, nên thứ đã in không bao giờ tự dẫn sang chỗ khác.",
+        title: "Đổi đích có kiểm soát"
       },
       {
-        text: "Mã liên kết không bao giờ bị đổi, xóa hay cấp lại cho việc khác. Không dùng nữa thì tắt.",
-        title: "Không bao giờ mất"
-      },
-      {
-        text: "Mã QR mang logo của tổ chức hoặc của đơn vị, nhiều kiểu màu, tải về dạng SVG hoặc PNG để in.",
+        id: "qr",
+        text: "Mã QR luôn chứa địa chỉ của liên kết, không chứa trang đích, nên in được lên poster, sách, thẻ hội nghị. QR mang logo của tổ chức hoặc của đơn vị, vẽ bằng ô vuông hoặc chấm tròn, tải về SVG hoặc PNG để in.",
         title: "QR có logo"
       },
       {
-        text: "Đếm số lượt mở mỗi ngày, bỏ qua các lượt xem trước của Zalo, Facebook, Messenger.",
-        title: "Lượt mở theo ngày"
+        id: "units",
+        text: "Liên kết thuộc về một đơn vị - một phòng ban, một văn phòng, một tạp chí - nên vẫn ở lại khi người phụ trách đổi việc. Mỗi đơn vị quản lý liên kết, thành viên và khóa API của mình; phần mềm của đơn vị có thể tạo và cập nhật liên kết qua API.",
+        title: "Của đơn vị, không của cá nhân"
       },
       {
-        text: "Không lưu địa chỉ IP hay bất cứ thông tin nào nhận ra được người mở liên kết - thiết bị chỉ được đếm theo loại.",
-        title: "Tôn trọng người xem"
+        id: "visits",
+        text: "Lượt mở được đếm theo ngày, quốc gia, nguồn giới thiệu, thiết bị và trình duyệt, bỏ qua các lượt xem trước của Zalo, Facebook, Messenger. Không lưu địa chỉ IP hay bất cứ thông tin nào nhận ra được người mở liên kết.",
+        title: "Đếm lượt mở, không theo dõi người xem"
       },
       {
-        text: "Phần mềm của đơn vị có thể tạo và cập nhật liên kết qua API, bằng khóa riêng của đơn vị.",
-        title: "API cho ứng dụng"
+        id: "safety",
+        text: "Mỗi trang đích được đối chiếu với Google Safe Browsing khi đặt, và lại mỗi ngày. Nếu trang bị xếp vào danh sách lừa đảo hoặc mã độc, người mở được cảnh báo trước khi đi tiếp.",
+        title: "Kiểm tra an toàn"
       }
     ],
     forUnits: "Dành cho các đơn vị của {name}",
     forUnitsLead:
       "Tài khoản do quản lý đơn vị mời. Mỗi đơn vị quản lý liên kết, thành viên và khóa API của riêng mình.",
-    headline: "Đường dẫn và mã QR",
+    headline: "Liên kết và mã QR",
     headlineStress: "bền vững",
+    hero: {
+      label: "Một liên kết in trên poster được mở trên điện thoại, và dẫn tới trang đích mới của nó",
+      printed: "Liên kết đã in"
+    },
     howItWorks: "Cách hoạt động",
     howItWorksLead: "Ba bước, và mã QR đã in không bao giờ phải in lại vì đổi trang đích.",
-    lead: "Mỗi ấn phẩm, sự kiện, bài báo có một địa chỉ ngắn dưới tên miền của {name}. Địa chỉ ấy không bao giờ đổi; nơi nó dẫn tới thì cập nhật được bất cứ lúc nào, kể cả sau khi mã QR đã được in.",
+    lead: "Mỗi ấn phẩm, sự kiện, bài báo có một địa chỉ dưới tên miền của {name}. Địa chỉ ấy không bao giờ đổi; nơi nó dẫn tới thì cập nhật được bất cứ lúc nào, kể cả sau khi mã QR đã được in.",
     openedOne: "Bạn vừa mở một liên kết như thế này?",
     openedOneBody:
       "Mọi liên kết có dạng {address}. Nếu một liên kết đưa bạn tới trang báo lỗi, hãy kiểm tra lại mã, hoặc liên hệ đơn vị đã phát hành nó.",
@@ -287,7 +282,7 @@ const vi: VisitorText = {
   },
   whatIsThis: "Đây là gì?",
   whatIsThisBody:
-    "Hệ thống đường dẫn ngắn và mã QR của {name}. Mỗi liên kết có dạng {address} và được một đơn vị của {name} quản lý."
+    "Hệ thống liên kết và mã QR bền vững của {name}. Mỗi liên kết có dạng {address} và được một đơn vị của {name} quản lý."
 };
 
 const VISITOR_TEXT: Record<Language, VisitorText> = { en, vi };
@@ -304,5 +299,5 @@ const textsFor = (language: Language): { main: VisitorText; english: VisitorText
 /** A sentence with the Organization's name put in. */
 const named = (sentence: string, name: string): string => sentence.replaceAll("{name}", name);
 
-export type { NoticeKind, VisitorText };
+export type { FeatureId, NoticeKind, VisitorText };
 export { named, textsFor };

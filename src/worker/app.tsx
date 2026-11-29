@@ -116,7 +116,9 @@ const createApp = (deps: AppDeps) => {
   // answer shows its notice, which only offers this page.
   app.get("/", async (c) => {
     c.header("Cache-Control", "public, max-age=300");
-    return c.html(<Landing site={await site()} url={c.req.url} />);
+    // The page speaks of the Safety Check only while it runs: it must not promise what is switched off.
+    const safetyCheck = (await activeSafetyCheck(store, deps.checkSafety)) !== undefined;
+    return c.html(<Landing safetyCheck={safetyCheck} site={await site()} url={c.req.url} />);
   });
 
   // The UI. It answers before the Link route does; `app` is a reserved code for that reason.

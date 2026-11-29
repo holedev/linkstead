@@ -133,6 +133,8 @@ names.
 - `pnpm db:generate` - a migration from `src/db/schema.ts`; `pnpm db:migrate:local` applies them
   locally, `pnpm db:migrate:remote` to the deployed database
 - `pnpm test` / `pnpm check-types` / `pnpm lint:check`
+- `pnpm docs:images` - redraws `docs/images/` from `src/worker/illustrations.tsx`; a test fails
+  while they differ
 
 On Windows, run vitest from a shell whose working directory has an upper-case drive letter
 (`E:\...`); from `e:\...` it loads itself twice and every suite fails before running.
@@ -217,6 +219,9 @@ The API's `passwordKey` is that value, never the password.
   route decides what it needs.
 - `src/worker/visitor-page.tsx`, `visitor-text.ts` - the frame and the words of every page a
   visitor meets.
+- `src/worker/illustrations.tsx` - the pictures on `/`, shapes only, coloured by the page's tokens
+  so they take the Organization's colour; the README shows the same ones from `docs/images/`. The
+  visitor pages' motion is CSS alone: no script on `/`.
 - `src/worker/test-harness.ts` - runs the app against a real local D1 with the real migrations, as
   an example Organization with two Units, so the tests exercise the SQL the Worker runs.
 - `src/ui/` - the admin UI: React, built by Vite into `dist/client/app` and served by the Worker
