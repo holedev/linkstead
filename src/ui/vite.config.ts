@@ -8,7 +8,23 @@ import { defineConfig } from "vite";
  */
 export default defineConfig({
   base: "/app/",
-  build: { emptyOutDir: true, outDir: "../../dist/client/app" },
+  build: {
+    emptyOutDir: true,
+    outDir: "../../dist/client/app",
+    // React and Radix change far less often than the screens, so they go in chunks of their own
+    // that a browser keeps across releases. Swagger UI is in no group: it stays its own chunk,
+    // fetched only by the API page.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
+            { name: "radix", test: /node_modules[\\/](radix-ui|@radix-ui|@floating-ui)[\\/]/ }
+          ]
+        }
+      }
+    }
+  },
   plugins: [react(), tailwindcss()],
   // `@/` is `src/ui/`, the alias the shadcn components are written against.
   resolve: { alias: { "@": import.meta.dirname } },
