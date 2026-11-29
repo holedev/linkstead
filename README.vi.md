@@ -227,8 +227,7 @@ Danh sách đầy đủ các route và ví dụ: xem [README.md](README.md#-api)
 
 ## 📝 Giấy phép
 
-MIT. Xem [LICENSE](LICENSE) và [NOTICE](NOTICE). linkstead khởi đầu là OU Link, viết cho Trường Đại
-học Mở Thành phố Hồ Chí Minh.
+MIT. Xem [LICENSE](LICENSE) và [NOTICE](NOTICE).
 
 ## 👨‍💻 Tác giả
 

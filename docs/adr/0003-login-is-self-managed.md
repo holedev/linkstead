@@ -23,8 +23,8 @@ and match people by email, with nobody added to their Unit again.
 - The server therefore never sees a password, and cannot check its length: the browser does. What
   the browser sends stands in for the password and travels only over https. Signing in needs
   JavaScript, which the UI needs anyway.
-- The salt begins with `ou-link:`, the project's first name. It stays: changing it would turn away
-  every password already set.
+- The salt's prefix (`domain/password.ts`) never changes: changing it would turn away every
+  password already set.
 
 ## Considered Options
 

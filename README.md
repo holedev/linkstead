@@ -316,8 +316,7 @@ Staged files are formatted and linted before each commit.
 
 ## 📝 License
 
-MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE). linkstead began as OU Link, written for Ho Chi Minh
-City Open University.
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## 👨‍💻 Author
 

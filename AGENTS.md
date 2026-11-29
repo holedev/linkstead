@@ -75,7 +75,7 @@ Each is a rule, not a default.
 - A System Administrator may switch off any Link and move a Link between Units. A Link they
   switched off only they switch back on. A Unit that still owns Links cannot be dissolved; it can
   be merged into another, which takes its Links, members and API Keys.
-- Login is self-managed (ADR-0003). The password salt keeps its `ou-link:` prefix for ever.
+- Login is self-managed (ADR-0003). The password salt's prefix (`domain/password.ts`) never changes.
 
 **API**
 
@@ -84,7 +84,7 @@ Each is a rule, not a default.
   Links, read Visits, return a QR. Accounts, Units, keys and the Organization's settings are
   managed in the UI only - putting them in the API would widen what a leaked key can do.
 - Every change made through the API is logged under the key that made it. Calls are rate-limited
-  per key. New keys start `lsk_`; `oul_` keys from before keep working.
+  per key. Keys start `lsk_`.
 
 **Visits**
 

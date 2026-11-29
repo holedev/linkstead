@@ -6,11 +6,6 @@ import type { Actor, AppContext, AppDeps, AppEnv } from "./context";
 const SESSION_COOKIE = "linkstead_session";
 /** What an API Key starts with, so one found in a log is recognisable. */
 const API_KEY_PREFIX = "lsk_";
-/**
- * Every prefix a live key may have: today's, and `oul_` from keys issued while the project was OU
- * Link - an application holding one must keep working.
- */
-const API_KEY_PREFIXES = [API_KEY_PREFIX, "oul_"];
 const BEARER = /^Bearer\s+(\S+)$/i;
 /** Calls one API Key may make in a minute. Generous for an application, tight for a leaked key. */
 const KEY_CALLS_PER_MINUTE = 120;
@@ -42,7 +37,7 @@ const resolveActor = ({ store, now = () => new Date() }: AppDeps) => {
     c.set("actor", null);
 
     const bearer = BEARER.exec(c.req.header("authorization") ?? "")?.[1];
-    if (bearer && API_KEY_PREFIXES.some((prefix) => bearer.startsWith(prefix))) {
+    if (bearer?.startsWith(API_KEY_PREFIX)) {
       const refusal = await resolveKey(c, bearer);
       if (refusal) {
         return refusal;
