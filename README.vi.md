@@ -10,32 +10,122 @@ vào năm sau.
 
 [English](README.md) · **Tiếng Việt**
 
+<p align="center">
+  <img src="docs/images/hero.svg" width="620" alt="Một link in trên poster được mở trên điện thoại, và dẫn tới đích mới của nó">
+</p>
+
 ## ✨ Tính năng
 
-- **Link cố định**: Mỗi link có một Mã link (`/hoi-thao-2027`) không bao giờ đổi và không bao giờ
-  cấp lại, kể cả sau khi link bị xóa. QR đã in không bao giờ dẫn tới nơi khác.
+### Đổi đích có kiểm soát
+
+<img src="docs/images/target-change.svg" width="420" align="right" alt="Đổi đích: đích cũ bị gạch, đích mới được xác nhận, và người đổi được ghi lại bên dưới">
+
+- **Link cố định**: Mỗi link có một Mã link (`/hoi-thao-2027`) không bao giờ đổi. Link đã xóa vẫn
+  giữ mã, nên QR đã in không bao giờ vô tình dẫn tới nơi khác; chỉ Quản trị hệ thống mới giải phóng
+  được một mã, bằng cách xóa hẳn link đã xóa
+  ([ADR-0011](docs/adr/0011-a-system-administrator-restores-or-purges-a-deleted-link.md)).
 - **Đổi đích có kiểm soát**: Đổi đích phải qua bước xác nhận hiện đích cũ và đích mới. Mọi thay đổi
   được ghi vào lịch sử cùng người đổi.
 - **Kiểu chuyển hướng**: Mỗi link chuyển hướng bằng 302 (mặc định), 307, 301 hoặc 308. Không kiểu
   nào bị trình duyệt lưu lại, nên đổi đích luôn có tác dụng
   ([ADR-0009](docs/adr/0009-a-link-may-redirect-permanently.md)).
-- **QR**: QR chứa địa chỉ link, không chứa đích. Logo ở giữa đặt được theo tổ chức, theo đơn vị hoặc
-  cho riêng từng link. Ô vuông hoặc chấm tròn, tải SVG hoặc PNG.
-- **Theo đơn vị, không theo người**: Link thuộc về đơn vị (phòng ban, tạp chí, văn phòng), nên vẫn
-  còn khi người tạo rời đi. Đơn vị xếp link vào các nhóm.
+
+<br clear="right">
+
+### QR có logo
+
+<img src="docs/images/qr.svg" width="420" align="right" alt="Cùng một QR vẽ bằng ô vuông và bằng chấm tròn, mỗi cái có logo ở giữa">
+
+- QR chứa địa chỉ link, không chứa đích, nên in được trước khi đích chốt xong.
+- Logo ở giữa đặt được theo tổ chức, theo đơn vị hoặc cho riêng từng link. Hệ thống tự quyết kích
+  thước và nâng mức sửa lỗi, nên QR nào cũng quét được.
+- Ô vuông hoặc chấm tròn, tải SVG hoặc PNG.
+
+<br clear="right">
+
+### Của đơn vị, không của cá nhân
+
+<img src="docs/images/units.svg" width="420" align="right" alt="Một đơn vị sở hữu các link và khóa API của mình, còn người thì đến rồi đi">
+
+- **Đơn vị**: Link thuộc về đơn vị (phòng ban, tạp chí, văn phòng), nên vẫn còn khi người tạo rời
+  đi. Đơn vị xếp link vào các nhóm.
+- **REST API**: Đơn vị cấp khóa API để phần mềm của mình tạo link và đổi đích. Khóa chỉ tác động lên
+  link của đơn vị mình. Có tài liệu OpenAPI và Swagger UI.
+
+<br clear="right">
+
+### Đếm lượt mở, không theo dõi người xem
+
+<img src="docs/images/visits.svg" width="420" align="right" alt="Lượt mở theo ngày, quốc gia và thiết bị, kèm dấu hiệu không nhận diện người mở">
+
+- Lượt mở được đếm theo link, theo ngày, quốc gia, nguồn giới thiệu, thiết bị và trình duyệt.
+- Không lưu gì nhận ra được người mở: không địa chỉ IP, không user agent. Bỏ qua lượt mở do app chat
+  tạo bản xem trước.
+
+<br clear="right">
+
+### Kiểm tra an toàn
+
+<img src="docs/images/safety.svg" width="420" align="right" alt="Chiếc khiên được kiểm tra lại mỗi ngày, và trang cảnh báo của một đích bị liệt kê">
+
+- Từ chối đích bị Google Safe Browsing xếp vào lừa đảo hay mã độc, và kiểm tra lại mọi đích hằng
+  ngày.
+- Link có đích bị liệt kê sẽ cảnh báo người mở thay vì chuyển họ đi.
+
+<br clear="right">
+
+### Và còn nữa
+
 - **Mật khẩu và hạn dùng**: Link có thể hỏi mật khẩu trước khi chuyển người mở đi, và có thể hết hạn
   vào thời điểm đã đặt. Link hết hạn vẫn giữ mã.
 - **Tạo hàng loạt**: Nhập file CSV, xem lại từng dòng, rồi tải QR của tất cả trong một file zip.
-- **Lượt mở tôn trọng quyền riêng tư**: Đếm theo ngày, quốc gia, trang giới thiệu, thiết bị và
-  trình duyệt. Không lưu gì nhận ra được người mở, và bỏ qua lượt mở do app chat tạo bản xem trước.
-- **Đích an toàn**: Từ chối đích bị Google Safe Browsing xếp vào lừa đảo hay mã độc, và kiểm tra lại
-  mọi đích hằng ngày.
-- **REST API**: Đơn vị cấp khóa API để phần mềm của mình tạo link và đổi đích. Có tài liệu OpenAPI
-  và Swagger UI.
 - **Dữ liệu là của bạn**: Đơn vị tải dữ liệu ra CSV. Quản trị hệ thống xuất toàn bộ ra một file mà
   bản cài đặt khác nhập vào được.
 - **Mang dấu ấn tổ chức**: Tên, màu, logo, tên miền email, ngôn ngữ (tiếng Anh hoặc tiếng Việt) và
-  múi giờ đặt trên giao diện.
+  múi giờ đặt trên giao diện. Trang giới thiệu ở `/` dùng màu và ngôn ngữ của tổ chức.
+
+## ⚖️ So sánh
+
+linkstead hẹp hơn phần lớn các shortener mã nguồn mở: một tổ chức, một tên miền, và link để in. Đây
+là cách nó so với năm dự án quen thuộc, theo đúng README và tài liệu của chính các dự án đó.
+
+| | linkstead | [Sink](https://github.com/miantiao-me/Sink) | [Dub](https://github.com/dubinc/dub) | [Shlink](https://github.com/shlinkio/shlink) | [YOURLS](https://github.com/YOURLS/YOURLS) | [Kutt](https://github.com/thedevs-network/kutt) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chạy trên | Cloudflare Workers, D1 | Cloudflare Workers, D1, KV | Next.js, MySQL, Redis, Tinybird | PHP; MySQL, MariaDB, PostgreSQL, SQL Server hoặc SQLite | PHP, MySQL hoặc MariaDB | Node.js; SQLite, PostgreSQL hoặc MySQL |
+| Giấy phép | MIT | AGPL-3.0 | AGPL-3.0, một phần thương mại | MIT | MIT | MIT |
+| Đổi được đích | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| Xác nhận đích cũ → mới, lịch sử ai đổi | ✅ | — | — | — | — | — |
+| Mã đã xóa không vô tình bị cấp lại | ✅ | — | — | — | — | — |
+| Link thuộc nhóm, không thuộc cá nhân | ✅ đơn vị | chỉ có ở S.EE, dịch vụ trả phí | ✅ workspace | — | — | — |
+| QR có logo | ✅ tổ chức, đơn vị hoặc link | — | ✅ | QR không logo, không còn khuyến dùng | — | — |
+| Mật khẩu / hết hạn | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — / ✅ | — | ✅ / ✅ |
+| Kiểm tra đích độc hại | ✅ Google Safe Browsing, hằng ngày | ✅ kiểm tra DNS | — | — | — | — |
+| Địa chỉ IP người mở | không bao giờ lưu | — | — | ẩn danh mặc định | — | — |
+| Nhiều tên miền | ❌ một cho mỗi bản cài | — | ✅ | ✅ | — | tên miền riêng |
+| Chuyển hướng theo thiết bị, quốc gia | ❌ | ✅ | ✅ | ✅ theo luật thiết bị | — | — |
+| Khóa API giới hạn trong | link của đơn vị mình | — | — | link do nó tạo, hoặc một tên miền | — | — |
+| Giao diện tiếng Việt | ✅ | ✅ | — | — | — | — |
+| Plugin | ❌ | — | — | — | ✅ | — |
+
+✅ có · ❌ không, có chủ ý · — README và tài liệu của dự án không nhắc tới (có thể vẫn có, ví dụ
+dưới dạng plugin). Đối chiếu tháng 11/2026 với README trên GitHub và tài liệu của từng dự án
+([Sink](https://docs.sink.cool), [Dub](https://dub.co/help), [Shlink](https://shlink.io/documentation/),
+[YOURLS](https://yourls.org/docs/)). Rất mong được góp ý nếu có chỗ sai.
+
+**Khi nào nên chọn dự án khác**
+
+- **Sink**: bạn muốn một shortener nhẹ cũng chạy trên Cloudflare, có chuyển hướng theo quốc gia hay
+  thiết bị, AI đặt mã và quả địa cầu lượt mở theo thời gian thực.
+- **Dub**: bạn làm link marketing trên nhiều tên miền, cần theo dõi chuyển đổi, nhắm theo vị trí và
+  thiết bị, và muốn có bản dịch vụ sẵn.
+- **Shlink**: bạn thích PHP và cơ sở dữ liệu của riêng mình, cần nhiều tên miền hay chuyển hướng theo
+  luật, và điều khiển qua API và CLI.
+- **YOURLS**: bạn muốn cài PHP đơn giản nhất trên hosting thông thường, với kho plugin lớn.
+- **Kutt**: bạn muốn một shortener Node.js cho công chúng, có tên miền riêng, đăng nhập OIDC và tiện
+  ích trình duyệt.
+
+Chọn linkstead khi link được in ra, thuộc về các đơn vị của một tổ chức chứ không thuộc về cá nhân,
+và phải dùng được - và đáng tin - trong nhiều năm.
 
 ## 🛠 Công nghệ
 

@@ -10,33 +10,126 @@ the right place when the page it points to moves next year.
 
 **English** · [Tiếng Việt](README.vi.md)
 
+<p align="center">
+  <img src="docs/images/hero.svg" width="620" alt="A link printed on a poster is opened on a phone, and leads to its new destination">
+</p>
+
 ## ✨ Features
 
-- **Permanent links**: Every link has a Link Code (`/conference-2027`) that never changes and is
-  never given out again, even after the link is deleted. A printed QR never leads somewhere new.
+### Change where it leads, with care
+
+<img src="docs/images/target-change.svg" width="420" align="right" alt="Changing a destination: the old one crossed out, the new one confirmed, and who did it kept below">
+
+- **Permanent links**: Every link has a Link Code (`/conference-2027`) that never changes. A deleted
+  link keeps its code, so a printed QR never leads somewhere new by accident; only a system
+  administrator can free a code, by purging the deleted link
+  ([ADR-0011](docs/adr/0011-a-system-administrator-restores-or-purges-a-deleted-link.md)).
 - **Controlled changes**: Changing a destination requires a confirmation that shows the old and the
   new one. Every change is recorded with who made it.
 - **Redirect types**: Each link redirects with 302 (the default), 307, 301 or 308. Every redirect
   is sent uncached, so a changed destination always takes effect
   ([ADR-0009](docs/adr/0009-a-link-may-redirect-permanently.md)).
-- **QR codes**: A QR carries the link, never the destination. The logo in the middle can be set by
-  the organization, by a unit, or for a single link. Squares or dots, SVG or PNG.
-- **Units, not people**: Links belong to units (a department, a journal, an office), so they stay
-  when the person who made them leaves. Units sort their links into groups.
+
+<br clear="right">
+
+### QR codes with a logo
+
+<img src="docs/images/qr.svg" width="420" align="right" alt="The same QR drawn in squares and in dots, each with a logo in the middle">
+
+- A QR carries the link, never the destination, so it can be printed before the destination is
+  final.
+- The logo in the middle can be set by the organization, by a unit, or for a single link. The
+  system sizes it and raises error correction, so every QR still scans.
+- Squares or dots, SVG or PNG.
+
+<br clear="right">
+
+### Owned by units, not people
+
+<img src="docs/images/units.svg" width="420" align="right" alt="A unit owns its links and its API key, while the people around it come and go">
+
+- **Units**: Links belong to units (a department, a journal, an office), so they stay when the
+  person who made them leaves. Units sort their links into groups.
+- **REST API**: Units issue API keys so their own software can create links and change destinations.
+  A key acts on its own unit's links only. Documented with OpenAPI and Swagger UI.
+
+<br clear="right">
+
+### Visits, without watching visitors
+
+<img src="docs/images/visits.svg" width="420" align="right" alt="Visits by day, by country and by device, with a mark that no visitor is identified">
+
+- Visits are counted per link per day, by country, referring site, device and browser.
+- Nothing that identifies a visitor is kept: no IP address, no user agent. Preview bots from chat
+  apps are left out.
+
+<br clear="right">
+
+### Checked for safety
+
+<img src="docs/images/safety.svg" width="420" align="right" alt="A shield checked again every day, and the warning page a listed destination gives">
+
+- Destinations listed by Google Safe Browsing as phishing or malware are refused, and every
+  destination is checked again daily.
+- A link whose destination becomes listed warns its visitors instead of sending them on.
+
+<br clear="right">
+
+### And also
+
 - **Passwords and expiry**: A link can ask for a password before sending visitors on, and can expire
   at a set time. An expired link keeps its code.
 - **Bulk creation**: Import a CSV, review every row, and download all the QR codes as one zip.
-- **Privacy-respecting visits**: Visits are counted per link per day, by country, referring site,
-  device and browser. Nothing that identifies a visitor is kept, and preview bots from chat apps are
-  left out.
-- **Safe destinations**: Destinations listed by Google Safe Browsing as phishing or malware are
-  refused, and every destination is checked again daily.
-- **REST API**: Units issue API keys so their own software can create links and change destinations.
-  Documented with OpenAPI and Swagger UI.
 - **Your data stays yours**: Units download their data as CSV. A system administrator can export
   everything to a file that another installation can import.
 - **Your organization's own**: The name, colour, logo, email domains, language (English or
-  Vietnamese) and time zone are set in the UI.
+  Vietnamese) and time zone are set in the UI. The page at `/` that introduces your links takes your
+  colour and language.
+
+## ⚖️ Comparison
+
+linkstead is narrower than most open-source URL shorteners: one organization, one domain, and links
+meant to be printed. This is how it compares with five well-known projects, as their own READMEs and
+documentation describe them.
+
+| | linkstead | [Sink](https://github.com/miantiao-me/Sink) | [Dub](https://github.com/dubinc/dub) | [Shlink](https://github.com/shlinkio/shlink) | [YOURLS](https://github.com/YOURLS/YOURLS) | [Kutt](https://github.com/thedevs-network/kutt) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Runs on | Cloudflare Workers, D1 | Cloudflare Workers, D1, KV | Next.js, MySQL, Redis, Tinybird | PHP; MySQL, MariaDB, PostgreSQL, SQL Server or SQLite | PHP, MySQL or MariaDB | Node.js; SQLite, PostgreSQL or MySQL |
+| License | MIT | AGPL-3.0 | AGPL-3.0, parts commercial | MIT | MIT | MIT |
+| Destination can be changed | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| Change confirmed old → new, history of who | ✅ | — | — | — | — | — |
+| Deleted code never reused by accident | ✅ | — | — | — | — | — |
+| Links owned by a team, not a person | ✅ units | only in S.EE, its paid service | ✅ workspaces | — | — | — |
+| QR with a logo | ✅ organization, unit or link | — | ✅ | QR without logo, deprecated | — | — |
+| Password / expiry | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | — / ✅ | — | ✅ / ✅ |
+| Destinations checked for malware | ✅ Google Safe Browsing, daily | ✅ DNS check | — | — | — | — |
+| Visitor IP address | never stored | — | — | anonymized by default | — | — |
+| Several domains | ❌ one per installation | — | ✅ | ✅ | — | custom domain |
+| Device or country targeting | ❌ | ✅ | ✅ | ✅ device rules | — | — |
+| API key limited to | its unit's links | — | — | its own links or one domain | — | — |
+| Vietnamese UI | ✅ | ✅ | — | — | — | — |
+| Plugins | ❌ | — | — | — | ✅ | — |
+
+✅ yes · ❌ no, by design · — not stated in the project's README or documentation (it may exist, for
+example as a plugin). Checked in November 2026 against each project's GitHub README and its
+documentation ([Sink](https://docs.sink.cool), [Dub](https://dub.co/help),
+[Shlink](https://shlink.io/documentation/), [YOURLS](https://yourls.org/docs/)). Corrections are
+welcome.
+
+**When another project fits better**
+
+- **Sink**: you want a light shortener on Cloudflare too, with routing by country or device, AI
+  slugs and a real-time globe of visits.
+- **Dub**: you run marketing links across several domains and want conversion tracking, geo and
+  device targeting, and a hosted option.
+- **Shlink**: you prefer PHP and your own database, need several domains or rule-based redirects,
+  and drive it through its API and CLI.
+- **YOURLS**: you want the simplest PHP install on ordinary hosting and a large plugin ecosystem.
+- **Kutt**: you want a Node.js shortener for the public, with custom domains, OIDC sign-in and
+  browser extensions.
+
+Choose linkstead when the links are printed, belong to an organization's units rather than to people,
+and must keep working - and keep being trusted - for years.
 
 ## 🛠 Tech Stack
 
@@ -308,7 +401,11 @@ key that made it. Accounts, units, keys and settings are managed in the UI only.
 pnpm test          # Vitest, against a real local D1 with the real migrations
 pnpm check-types   # TypeScript, for the Worker and the UI
 pnpm lint:check    # Biome
+pnpm docs:images   # redraw docs/images from src/worker/illustrations.tsx
 ```
+
+The pictures in this README are the ones the page at `/` draws, exported in the default colour. A
+test fails when they are out of date.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org), checked by commitlint.
 Staged files are formatted and linted before each commit.
