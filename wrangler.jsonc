@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // The Worker of one installation. An installation of your own copies this file and changes the
   // names below; everything about the Organization itself (its name, email domains, language,
-  // time zone, colour) is set in the UI, not here (ADR-0007).
+  // time zone, colour) is set in the UI, not here.
   "name": "linkstead",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
@@ -24,7 +24,7 @@
     // default, a Link's address would be looked up among the files before the Worker ever saw it.
     "run_worker_first": ["/*", "!/app/assets/*", "!/app/brand/*"]
   },
-  // Visits through Workers Analytics Engine (ADR-0008) - optional. To turn it on, add the binding
+  // Visits through Workers Analytics Engine - optional. To turn it on, add the binding
   // below and set CF_ACCOUNT_ID (a var) and CF_API_TOKEN (a secret, Account Analytics Read):
   //   "analytics_engine_datasets": [{ "binding": "VISIT_EVENTS", "dataset": "linkstead_visits" }],
   // Logo files, for QR and for the UI. Created on the first deploy if it does not exist.

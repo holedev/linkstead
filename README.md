@@ -22,13 +22,11 @@ the right place when the page it points to moves next year.
 
 - **Permanent links**: Every link has a Link Code (`/conference-2027`) that never changes. A deleted
   link keeps its code, so a printed QR never leads somewhere new by accident; only a system
-  administrator can free a code, by purging the deleted link
-  ([ADR-0011](docs/adr/0011-a-system-administrator-restores-or-purges-a-deleted-link.md)).
+  administrator can free a code, by purging the deleted link.
 - **Controlled changes**: Changing a destination requires a confirmation that shows the old and the
   new one. Every change is recorded with who made it.
 - **Redirect types**: Each link redirects with 302 (the default), 307, 301 or 308. Every redirect
-  is sent uncached, so a changed destination always takes effect
-  ([ADR-0009](docs/adr/0009-a-link-may-redirect-permanently.md)).
+  is sent uncached, so a changed destination always takes effect.
 
 <br clear="right">
 
@@ -145,8 +143,7 @@ and must keep working - and keep being trusted - for years.
 | Tooling | TypeScript, Vitest, [Biome](https://biomejs.dev) via [Ultracite](https://www.ultracite.ai), Husky, commitlint |
 
 The request handling relies on no Workers-only API. Storage sits behind two interfaces, `Store` and
-`LogoFiles`, so moving to another platform means rewriting only those
-([ADR-0001](docs/adr/0001-runs-on-cloudflare-workers-and-stays-portable.md)).
+`LogoFiles`, so moving to another platform means rewriting only those.
 
 ## 🚦 Getting Started
 
@@ -255,8 +252,7 @@ BOOTSTRAP_TOKEN=your-long-random-setup-code
 
 > [!NOTE]
 > The organization's settings (name, language, time zone, colour, email domains) are **not**
-> environment variables. They are set in the UI and stored in the database
-> ([ADR-0007](docs/adr/0007-an-installation-serves-one-organization-configured-in-its-data.md)).
+> environment variables. They are set in the UI and stored in the database.
 > Cron schedules live under `triggers.crons` in `wrangler.jsonc`.
 
 ## ⚙️ Configuration
@@ -322,16 +318,15 @@ To see what is set up, open **System administration → Integrations**. It shows
 Browsing, Analytics Engine and logo storage are set up and working, when each scheduled job last
 ran, and the steps to set up the ones that are missing. From there a System Administrator can also
 switch the safety check off for the whole organization, and exempt a link whose destination Google
-lists by mistake ([ADR-0010](docs/adr/0010-a-target-may-be-exempted-from-the-safety-check.md)).
+lists by mistake.
 
 ### Turn on Analytics Engine (optional)
 
 Visits can go through [Workers Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/)
 instead of one D1 write each. It suits links that are scanned many thousands of times a day, and
 adds a view of visits by hour of day over the last three months. A quarter-hourly cron rolls the
-events into the same daily counts
-([ADR-0008](docs/adr/0008-visits-may-pass-through-workers-analytics-engine.md)). Nothing more is
-recorded about visitors: no IP address, no user agent.
+events into the same daily counts. Nothing more is recorded about visitors: no IP address, no user
+agent.
 
 1. Uncomment the binding in `wrangler.jsonc`:
 
@@ -389,7 +384,6 @@ key that made it. Accounts, units, keys and settings are managed in the UI only.
 │       └── i18n/        # English and Vietnamese
 ├── migrations/          # D1 migrations, applied on deploy
 ├── docs/
-│   ├── adr/             # Architecture Decision Records
 │   └── export-and-import.md
 ├── CONTEXT.md           # The project's vocabulary
 ├── AGENTS.md            # Design rules, route list, layout
@@ -414,8 +408,7 @@ Staged files are formatted and linted before each commit.
 ## 📚 Documentation
 
 - [CONTEXT.md](CONTEXT.md): the project's vocabulary (Link, Link Code, Target, Unit, Visit...).
-- [AGENTS.md](AGENTS.md): design rules, the full route list and the code layout.
-- [docs/adr/](docs/adr/): decisions that are hard to reverse, and why they were made.
+- [AGENTS.md](AGENTS.md): for contributors: design rules, the full route list and the code layout.
 - [docs/export-and-import.md](docs/export-and-import.md): moving to another installation.
 
 ## 📝 License

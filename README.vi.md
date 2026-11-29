@@ -22,13 +22,11 @@ vào năm sau.
 
 - **Link cố định**: Mỗi link có một Mã link (`/hoi-thao-2027`) không bao giờ đổi. Link đã xóa vẫn
   giữ mã, nên QR đã in không bao giờ vô tình dẫn tới nơi khác; chỉ Quản trị hệ thống mới giải phóng
-  được một mã, bằng cách xóa hẳn link đã xóa
-  ([ADR-0011](docs/adr/0011-a-system-administrator-restores-or-purges-a-deleted-link.md)).
+  được một mã, bằng cách xóa hẳn link đã xóa.
 - **Đổi đích có kiểm soát**: Đổi đích phải qua bước xác nhận hiện đích cũ và đích mới. Mọi thay đổi
   được ghi vào lịch sử cùng người đổi.
 - **Kiểu chuyển hướng**: Mỗi link chuyển hướng bằng 302 (mặc định), 307, 301 hoặc 308. Không kiểu
-  nào bị trình duyệt lưu lại, nên đổi đích luôn có tác dụng
-  ([ADR-0009](docs/adr/0009-a-link-may-redirect-permanently.md)).
+  nào bị trình duyệt lưu lại, nên đổi đích luôn có tác dụng.
 
 <br clear="right">
 
@@ -287,8 +285,7 @@ Không có khóa thì hệ thống vẫn chạy, chỉ là không kiểm tra gì
 Để xem đã cài những gì, mở **Quản trị hệ thống → Tích hợp**. Trang này cho biết Safe Browsing,
 Analytics Engine và kho logo đã được cài và có hoạt động hay không, lần gần nhất mỗi tác vụ định kỳ
 chạy, và các bước cài những dịch vụ còn thiếu. Ở đó Quản trị hệ thống cũng có thể tắt kiểm tra an
-toàn cho toàn bộ tổ chức, và miễn trừ cho link có đích bị Google liệt kê nhầm
-([ADR-0010](docs/adr/0010-a-target-may-be-exempted-from-the-safety-check.md)).
+toàn cho toàn bộ tổ chức, và miễn trừ cho link có đích bị Google liệt kê nhầm.
 
 ### Bật Analytics Engine (tùy chọn)
 
@@ -319,8 +316,7 @@ Danh sách đầy đủ các route và ví dụ: xem [README.md](README.md#-api)
 ## 📚 Tài liệu
 
 - [CONTEXT.md](CONTEXT.md): từ vựng của dự án (thuật ngữ tiếng Anh, kèm tên tiếng Việt).
-- [AGENTS.md](AGENTS.md): quy tắc thiết kế, danh sách route, cấu trúc mã.
-- [docs/adr/](docs/adr/): các quyết định khó đảo ngược, và lý do.
+- [AGENTS.md](AGENTS.md): cho người đóng góp mã: quy tắc thiết kế, danh sách route, cấu trúc mã.
 - [docs/export-and-import.md](docs/export-and-import.md): chuyển sang bản cài đặt khác.
 
 ## 📝 Giấy phép

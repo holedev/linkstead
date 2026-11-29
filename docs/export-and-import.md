@@ -1,6 +1,6 @@
 # Export and import
 
-ADR-0001 requires that the data can leave Cloudflare whole. This is how.
+All of an installation's data can leave Cloudflare whole. This is how.
 
 ## A Unit's own data
 

@@ -251,3 +251,6 @@ The API's `passwordKey` is that value, never the password.
 - Conventional commits, enforced by commitlint: `type(scope): subject`, lowercase imperative
   subject, header at most 100 characters, body lines wrapped at 100.
 - Verify by running the binaries directly (`./node_modules/.bin/<tool>`) and reading the exit code.
+- README.md, README.vi.md, `docs/*.md` and the comments in `wrangler.jsonc` are read by the people
+  who install and run linkstead: they never cite an ADR. ADRs are cited from code, AGENTS.md and
+  CONTEXT.md only.
