@@ -30,6 +30,14 @@ describe("checkChosenCode", () => {
     expect(checkChosenCode("a".repeat(51))).toBe("too-long");
   });
 
+  it("lets a System Administrator hand out a code shorter than 3, down to one character", () => {
+    expect(checkChosenCode("fb", undefined, true)).toBeNull();
+    expect(checkChosenCode("x", undefined, true)).toBeNull();
+    expect(checkChosenCode("", undefined, true)).toBe("too-short");
+    expect(checkChosenCode("qr", undefined, true)).toBe("reserved");
+    expect(isWellFormedCode("fb")).toBe(true);
+  });
+
   it("refuses the system's own paths and the administrators' reserved codes", () => {
     expect(checkChosenCode("api")).toBe("reserved");
     expect(checkChosenCode("APP")).toBe("reserved");

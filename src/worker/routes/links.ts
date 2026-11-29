@@ -257,7 +257,8 @@ type CreateDeps = { store: Store; checkSafety?: SafetyCheck; now?: () => Date };
 
 /**
  * Creates a Link for a creator already known to be allowed. `handOut` is a System Administrator
- * giving out a Reserved Code: the administrators' list is skipped, the system's own paths never.
+ * giving out a Reserved Code or a code shorter than 3: the administrators' list is skipped, the
+ * system's own paths never.
  */
 const createLink = async (
   c: AppContext,
@@ -304,7 +305,7 @@ const createLink = async (
   }
 
   const reserved = !handOut && (await store.isReservedCode(chosen)) ? new Set([chosen]) : undefined;
-  const problem = checkChosenCode(chosen, reserved);
+  const problem = checkChosenCode(chosen, reserved, handOut);
   if (problem) {
     return c.json({ error: "bad-code", problem }, 422);
   }

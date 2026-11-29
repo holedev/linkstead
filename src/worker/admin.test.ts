@@ -249,6 +249,25 @@ describe("Reserved Code", () => {
     expect((await h.client().get("/tuyensinh")).headers.get("location")).toBe(TARGET);
   });
 
+  it("hands out a code shorter than 3, which nobody else may choose", async () => {
+    const admin = await h.signedInAdmin();
+    const { setupUrl } = (await (await admin.post("/api/units/1/members", { email: "thanh@example.org" })).json()) as {
+      setupUrl: string;
+    };
+    const thanh = h.client();
+    await thanh.setup(tokenOf(setupUrl), "thanh@example.org", "mat-khau-du-dai");
+    await thanh.login("thanh@example.org", "mat-khau-du-dai");
+    const mine = await thanh.post("/api/links", { code: "fb", name: "Facebook", target: TARGET, unitId: 1 });
+    expect(await mine.json()).toEqual({ error: "bad-code", problem: "too-short" });
+
+    const handed = await admin.post("/api/admin/links", { code: "FB", name: "Facebook", target: TARGET, unitId: 1 });
+    expect(handed.status).toBe(201);
+    expect((await h.client().get("/fb")).headers.get("location")).toBe(TARGET);
+    expect((await admin.post("/api/admin/links", { code: "qr", name: "Thử", target: TARGET, unitId: 1 })).status).toBe(
+      422
+    );
+  });
+
   it("never hands out one of the system's own paths", async () => {
     const admin = await h.signedInAdmin();
     const attempt = await admin.post("/api/admin/links", { code: "api", name: "Thử", target: TARGET, unitId: 1 });
@@ -262,7 +281,7 @@ describe("Reserved Code", () => {
     const attempt = async (code: string) =>
       (await (await admin.post("/api/admin/reserved-codes", { code })).json()) as object;
 
-    expect(await attempt("ab")).toEqual({ error: "bad-code", problem: "too-short" });
+    expect(await attempt("")).toEqual({ error: "bad-code", problem: "too-short" });
     expect(await attempt("app")).toEqual({ error: "bad-code", problem: "reserved" });
     expect(await attempt("da-dung")).toEqual({ error: "code-taken" });
     expect(await attempt("khoa-luat")).toEqual({ error: "already-reserved" });

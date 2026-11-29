@@ -281,8 +281,9 @@ const registerAdminRoutes = (app: Hono<AppEnv>, deps: AppDeps) => {
     const body = await readJson(c);
     const code = normalizeCode(text(body?.code));
     const note = text(body?.note);
-    // The system's own paths answer `reserved` here too: they are held back already, for good.
-    const problem = checkChosenCode(code);
+    // The system's own paths answer `reserved` here too: they are held back already, for good. A
+    // code shorter than 3 may be reserved, as only a System Administrator hands those out anyway.
+    const problem = checkChosenCode(code, undefined, true);
     if (problem) {
       return c.json({ error: "bad-code", problem }, 422);
     }

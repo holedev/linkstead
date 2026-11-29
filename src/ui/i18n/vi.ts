@@ -49,7 +49,7 @@ const vi: Messages = {
     granted: (email) => `${email} đã là Quản trị hệ thống.`,
     handOut: "Tạo link cho đơn vị",
     handOutLead:
-      "Link thuộc về đơn vị được chọn ngay từ đầu. Ở đây dùng được cả mã dành riêng; mã vẫn không đổi được sau khi tạo.",
+      "Link thuộc về đơn vị được chọn ngay từ đầu. Ở đây dùng được cả mã dành riêng và mã ngắn hơn 3 ký tự như fb; mã vẫn không đổi được sau khi tạo.",
     hasPassword: "Người này đã có mật khẩu nên không cần đường dẫn mới.",
     linkCode: "Mã link",
     linkCount: (count, managers) => `${count} link - Quản lý: ${managers}`,
@@ -667,7 +667,7 @@ const vi: Messages = {
       "Mã chỉ gồm chữ thường không dấu, chữ số và dấu gạch ngang, không bắt đầu hay kết thúc bằng gạch ngang.",
     "bad-code:reserved": "Mã này được dành riêng. Hãy chọn mã khác.",
     "bad-code:too-long": "Mã dài tối đa 50 ký tự.",
-    "bad-code:too-short": "Mã phải có ít nhất 3 ký tự.",
+    "bad-code:too-short": "Mã phải có ít nhất 3 ký tự. Mã ngắn hơn do Quản trị hệ thống cấp.",
     "bad-expiry:in-the-past": "Ngày hết hạn phải ở tương lai.",
     "bad-expiry:not-a-date": "Ngày hết hạn không hợp lệ.",
     "bad-logo:empty": "Tệp logo rỗng.",

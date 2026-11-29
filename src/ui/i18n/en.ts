@@ -52,7 +52,7 @@ const en = {
     granted: (email: string) => `${email} is now a System Administrator.`,
     handOut: "Create a Link for a Unit",
     handOutLead:
-      "The Link belongs to the chosen Unit from the start. A reserved code can be used here; the code still cannot change once made.",
+      "The Link belongs to the chosen Unit from the start. A reserved code, or one shorter than 3 characters such as fb, can be used here; the code still cannot change once made.",
     hasPassword: "They already have a password, so no new link is needed.",
     linkCode: "Link Code",
     linkCount: (count: number, managers: string) =>
@@ -679,7 +679,7 @@ const en = {
       "A code is lowercase unaccented letters, digits and hyphens, and does not start or end with a hyphen.",
     "bad-code:reserved": "This code is reserved. Please choose another.",
     "bad-code:too-long": "A code is at most 50 characters.",
-    "bad-code:too-short": "A code is at least 3 characters.",
+    "bad-code:too-short": "A code is at least 3 characters. Shorter ones are handed out by a System Administrator.",
     "bad-expiry:in-the-past": "The expiry must be in the future.",
     "bad-expiry:not-a-date": "The expiry is not a valid date.",
     "bad-logo:empty": "The logo file is empty.",

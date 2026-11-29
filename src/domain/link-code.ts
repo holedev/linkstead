@@ -3,7 +3,13 @@
  * decide the same way.
  */
 
+/**
+ * The shortest code anybody may choose. Shorter ones are few - about 1,300 of two characters - and
+ * a code is taken for ever (ADR-0002, ADR-0004), so they are the Organization's to give: only a
+ * System Administrator hands one out, down to `MIN_HANDED_OUT`.
+ */
 const MIN_LENGTH = 3;
+const MIN_HANDED_OUT = 1;
 const MAX_LENGTH = 50;
 const GENERATED_LENGTH = 6;
 
@@ -40,15 +46,20 @@ const normalizeCode = (raw: string): string => raw.trim().toLowerCase();
 
 /** Whether a string could be a Link Code at all - the redirect asks this before touching the database. */
 const isWellFormedCode = (code: string): boolean =>
-  code.length >= MIN_LENGTH && code.length <= MAX_LENGTH && CODE_PATTERN.test(code);
+  code.length >= MIN_HANDED_OUT && code.length <= MAX_LENGTH && CODE_PATTERN.test(code);
 
 /**
  * Why a code chosen by a person cannot be used, or null when it can. `reserved` is the caller's
  * to extend: pass the Reserved Code the administrators keep on top of the system's own.
+ * `bySystem`: a System Administrator hands it out, who may give a code shorter than 3.
  */
-const checkChosenCode = (raw: string, reserved: ReadonlySet<string> = new Set()): CodeProblem | null => {
+const checkChosenCode = (
+  raw: string,
+  reserved: ReadonlySet<string> = new Set(),
+  bySystem = false
+): CodeProblem | null => {
   const code = normalizeCode(raw);
-  if (code.length < MIN_LENGTH) {
+  if (code.length < (bySystem ? MIN_HANDED_OUT : MIN_LENGTH)) {
     return "too-short";
   }
   if (code.length > MAX_LENGTH) {

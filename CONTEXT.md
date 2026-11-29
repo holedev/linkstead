@@ -87,7 +87,8 @@ _Avoid_: token, personal key.
 
 **Reserved Code** (Vi: Mã dành riêng):
 A **Link Code** nobody may take by being first - the names of departments, of the Organization's
-own programmes, of the system's own pages. Only a **System Administrator** hands one out.
+own programmes, of the system's own pages, and every code shorter than three characters, which
+are few and taken for ever. Only a **System Administrator** hands one out.
 
 **Visit** (Vi: Lượt mở):
 One opening of a **Link**, counted per Link per day, and per day by **Country**, **Referring

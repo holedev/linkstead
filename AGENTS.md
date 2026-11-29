@@ -31,7 +31,8 @@ Each is a rule, not a default.
   taken for good. Only a Unit Manager or a System Administrator deletes, and never through the API
   (ADR-0004).
 - One flat namespace for the whole Organization. A Link Code is lowercase unaccented letters,
-  digits and hyphens, 3 to 50 characters, matched case-insensitively. A generated one is 6
+  digits and hyphens, 3 to 50 characters - 1 or 2 only when a System Administrator hands it out -
+  matched case-insensitively. A generated one is 6
   characters and avoids look-alikes (`0`/`o`, `1`/`l`).
 - Reserved Codes cover the system's own paths (`app`, `api`, ...) and names only a System
   Administrator may hand out.
