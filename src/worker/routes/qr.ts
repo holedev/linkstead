@@ -7,7 +7,8 @@ import {
   isLogoScale,
   isQrShape,
   isQrStyle,
-  MAX_LOGO_SCALE
+  MAX_LOGO_SCALE,
+  type QrStyle
 } from "../../domain/qr-style";
 import { newSecret } from "../../domain/secret";
 import type { AppContext, AppDeps, AppEnv } from "../context";
@@ -74,6 +75,33 @@ const readLogo = async (c: AppContext, logos: LogoFiles | undefined): Promise<Ui
   return problem ? c.json({ error: "bad-logo", problem }, 422) : bytes;
 };
 
+/**
+ * Renders one Link's QR SVG with its stored shape, logo scale and effective logo, shared by the
+ * REST route and MCP. Always carries the Link's address, never its Target.
+ */
+const renderLinkQr = async (
+  { store, logos }: Pick<AppDeps, "store" | "logos">,
+  link: LinkRecord,
+  origin: string,
+  requestedStyle?: string
+): Promise<
+  { filename: string; ok: true; style: QrStyle; svg: string } | { body: { error: "bad-style" }; ok: false; status: 422 }
+> => {
+  const style = requestedStyle ?? DEFAULT_QR_STYLE;
+  if (!isQrStyle(style)) {
+    return { body: { error: "bad-style" }, ok: false, status: 422 };
+  }
+  const picture = renderQrSvg(
+    `${origin}/${link.code}`,
+    await logoOfLink(store, logos, link),
+    style,
+    link.logoScale,
+    link.qrShape
+  );
+  const suffix = style === DEFAULT_QR_STYLE ? "" : `-${style}`;
+  return { filename: `qr-${link.code}${suffix}.svg`, ok: true, style, svg: picture };
+};
+
 const registerQrRoutes = (app: Hono<AppEnv>, { store, logos }: AppDeps) => {
   /**
    * A Link's choice of logo without a file: `choice` (the Unit's, or none) and/or `scale`, how
@@ -126,20 +154,8 @@ const registerQrRoutes = (app: Hono<AppEnv>, { store, logos }: AppDeps) => {
     if (reach instanceof Response) {
       return reach;
     }
-    const style = c.req.query("style") ?? DEFAULT_QR_STYLE;
-    if (!isQrStyle(style)) {
-      return c.json({ error: "bad-style" }, 422);
-    }
-    const { link } = reach;
-    const picture = renderQrSvg(
-      `${origin(c)}/${link.code}`,
-      await logoOfLink(store, logos, link),
-      style,
-      link.logoScale,
-      link.qrShape
-    );
-    const suffix = style === DEFAULT_QR_STYLE ? "" : `-${style}`;
-    return svg(c, picture, `qr-${link.code}${suffix}.svg`);
+    const rendered = await renderLinkQr({ logos, store }, reach.link, origin(c), c.req.query("style"));
+    return rendered.ok ? svg(c, rendered.svg, rendered.filename) : c.json(rendered.body, rendered.status);
   });
 
   /** How the Link's QR draws its modules, `{ "shape": "square" | "dots" }`, kept with the Link. */
@@ -285,4 +301,4 @@ const registerQrRoutes = (app: Hono<AppEnv>, { store, logos }: AppDeps) => {
   });
 };
 
-export { readLogo, registerQrRoutes, SYSTEM_LOGO_KEY };
+export { readLogo, registerQrRoutes, renderLinkQr, SYSTEM_LOGO_KEY };

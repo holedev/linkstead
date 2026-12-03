@@ -105,6 +105,9 @@ Each is a rule, not a default.
   managed in the UI only - putting them in the API would widen what a leaked key can do.
 - Every change made through the API is logged under the key that made it. Calls are rate-limited
   per key. Keys start `lsk_`.
+- The same **API Key** also speaks stateless MCP (Streamable HTTP) at `POST /api/mcp` for those
+  same six operations, with `list_links` filtering, `get_link`, and `expectedTarget` required on
+  `change_target` (ADR-0014). Browser session cookies are refused there.
 
 **Visits**
 
@@ -189,6 +192,7 @@ by `Authorization: Bearer <API Key>`; a route says which of the two it accepts.
 | `PUT /api/admin/safety-check` | System Administrator | `{"enabled"}`: switches the Safety Check off or on for the whole Organization |
 | `PUT /api/admin/links/:code/safety-exemption` | System Administrator | `{"exempt", "expectedTarget"}`: gives a Safety Exemption for a listed Target, or withdraws it (ADR-0010) |
 | `GET /api/openapi.json`, `GET /app/api-docs` | anyone | the API Key's six operations as OpenAPI 3.1 (`worker/openapi.ts`), and the Swagger page that reads it |
+| `POST /api/mcp` | an API Key | stateless MCP Streamable HTTP (`worker/mcp.ts`, ADR-0014) exposing the API Key's six operations as 8 tools (`list_links`, `get_link`, `create_link`, `change_target`, `disable_link`, `enable_link`, `get_link_visits`, `get_link_qr`); `GET`/`DELETE` answer 405, session cookies 401 |
 | `POST /api/admin/import` | holder of `BOOTSTRAP_TOKEN` | takes an export into an unused installation (`docs/export-and-import.md`) |
 
 An API Key is refused past 120 calls a minute. A System Administrator outside a Unit can switch

@@ -18,6 +18,7 @@ import { resolveActor } from "./actor";
 import type { AppDeps, AppEnv } from "./context";
 import { fetchPage as fetchRealPage } from "./fetch-page";
 import { Landing } from "./landing";
+import { registerMcpRoutes } from "./mcp";
 import { Notice } from "./notice";
 import { openApiDocument } from "./openapi";
 import { PasswordPage } from "./password-page";
@@ -132,6 +133,7 @@ const createApp = (deps: AppDeps) => {
   registerQrRoutes(app, deps);
   registerStatsRoutes(app, deps);
   registerOrganizationRoutes(app, deps);
+  registerMcpRoutes(app, deps);
   // An unknown API path answers as an API, not with the visitor's notice page.
   app.all("/api/*", (c) => c.json({ error: "not-found" }, 404));
 

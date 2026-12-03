@@ -264,62 +264,178 @@ const changeIfUnmoved = async (
 
 type CreateDeps = { store: Store; checkSafety?: SafetyCheck; now?: () => Date };
 
+type OpFailure = {
+  body: { error: string; problem?: string; target?: string };
+  ok: false;
+  status: 403 | 404 | 409 | 422 | 503;
+};
+
+type OpResult<T> = { ok: true; value: T } | OpFailure;
+
+type PresentedLink = ReturnType<typeof present>;
+
 /**
- * Creates a Link for a creator already known to be allowed. `handOut` is a System Administrator
- * giving out a Reserved Code or a code shorter than 3: the administrators' list is skipped, the
- * system's own paths never.
+ * Creates a Link for a creator already known to be allowed, returning a structured outcome shared
+ * by the REST route and MCP. `handOut` is a System Administrator giving out a Reserved Code or a
+ * code shorter than 3: the administrators' list is skipped, the system's own paths never.
  */
-const createLink = async (
-  c: AppContext,
+const createLinkOutcome = async (
   { store, checkSafety, now = () => new Date() }: CreateDeps,
   creator: Creator,
+  url: URL,
   body: Record<string, unknown> | null,
   handOut = false
-) => {
-  const url = new URL(c.req.url);
+): Promise<OpResult<PresentedLink>> => {
   const read = readFields(body, creator, url.hostname);
   if ("error" in read) {
-    return c.json(read, 422);
+    return { body: read, ok: false, status: 422 };
   }
   const { checking, listed, refused } = await screenTarget({ checkSafety, store }, read.target, body, creator);
   if (refused) {
-    return c.json({ error: "bad-target", problem: "unsafe" }, 422);
+    return { body: { error: "bad-target", problem: "unsafe" }, ok: false, status: 422 };
   }
   const view = { checking, origin: url.origin };
   /** The new Link as answered - marked first, when it was saved although listed. */
-  const created = async (made: LinkRecord) => {
+  const created = async (made: LinkRecord): Promise<OpResult<PresentedLink>> => {
     if (!listed) {
-      return c.json(present(made, view), 201);
+      return { ok: true, value: present(made, view) };
     }
     const at = now();
     await store.setLinkUnsafe(made.id, at);
     const by = { accountId: creator.accountId, apiKeyId: null };
     await store.recordSafetyChange({ at, by, change: "saved-unsafe", linkId: made.id, target: made.target });
-    return c.json(present({ ...made, unsafeSince: at }, view), 201);
+    return { ok: true, value: present({ ...made, unsafeSince: at }, view) };
   };
   // A Group, if one is named, must be one of the Unit's own.
   const groupId = body?.groupId === undefined || body.groupId === null ? null : positiveInt(String(body.groupId));
   if (groupId === null && body?.groupId !== undefined && body.groupId !== null) {
-    return c.json({ error: "unknown-group" }, 422);
+    return { body: { error: "unknown-group" }, ok: false, status: 422 };
   }
   if (groupId !== null && !(await store.findGroup(creator.unitId, groupId))) {
-    return c.json({ error: "unknown-group" }, 422);
+    return { body: { error: "unknown-group" }, ok: false, status: 422 };
   }
   const fields = { ...read, groupId };
 
   const chosen = normalizeCode(text(body?.code));
   if (!chosen) {
     const generated = await createWithGeneratedCode(store, fields);
-    return generated ? created(generated) : c.json({ error: "no-code-available" }, 503);
+    return generated ? created(generated) : { body: { error: "no-code-available" }, ok: false, status: 503 };
   }
 
   const reserved = !handOut && (await store.isReservedCode(chosen)) ? new Set([chosen]) : undefined;
   const problem = checkChosenCode(chosen, reserved, handOut);
   if (problem) {
-    return c.json({ error: "bad-code", problem }, 422);
+    return { body: { error: "bad-code", problem }, ok: false, status: 422 };
   }
   const link = await store.createLink({ ...fields, code: chosen });
-  return link ? created(link) : c.json({ error: "code-taken" }, 409);
+  return link ? created(link) : { body: { error: "code-taken" }, ok: false, status: 409 };
+};
+
+/** Creates a Link and answers as HTTP JSON. */
+const createLink = async (
+  c: AppContext,
+  deps: CreateDeps,
+  creator: Creator,
+  body: Record<string, unknown> | null,
+  handOut = false
+) => {
+  const result = await createLinkOutcome(deps, creator, new URL(c.req.url), body, handOut);
+  return result.ok ? c.json(result.value, 201) : c.json(result.body, result.status);
+};
+
+/**
+ * Changes a Link's Target and records who did, returning a structured outcome shared by the REST
+ * route and MCP. `expectedTarget` guards against overwriting a concurrent change; MCP refuses a call
+ * without it, so an agent always reads the current Target first (ADR-0014).
+ */
+const changeTargetOutcome = async (
+  { store, checkSafety, now = () => new Date() }: CreateDeps,
+  reach: Reach,
+  url: URL,
+  body: Record<string, unknown> | null
+): Promise<OpResult<PresentedLink>> => {
+  const { link, by } = reach;
+  const target = text(body?.target);
+  const problem = checkTarget(target, [url.hostname]) || (target === link.target ? "unchanged" : null);
+  if (problem) {
+    return { body: { error: "bad-target", problem }, ok: false, status: 422 };
+  }
+  const { checking, listed, refused } = await screenTarget({ checkSafety, store }, target, body, by);
+  if (refused) {
+    return { body: { error: "bad-target", problem: "unsafe" }, ok: false, status: 422 };
+  }
+  const at = now();
+  const unsafeSince = listed ? at : null;
+  const change = { at, by, linkId: link.id, newTarget: target, oldTarget: link.target, unsafeSince };
+  if (!(await changeIfUnmoved(store, body, change))) {
+    const current = await store.findLink(link.code);
+    return { body: { error: "target-changed", target: current?.target ?? link.target }, ok: false, status: 409 };
+  }
+  if (listed) {
+    await store.recordSafetyChange({ at, by, change: "saved-unsafe", linkId: link.id, target });
+  }
+  // A preview set by hand described the old Target. Asked to, it goes, and the new Target's own
+  // title, description and image show instead.
+  const cleared = body?.resetPreview === true ? NO_PREVIEW : {};
+  if (body?.resetPreview === true) {
+    await store.updateLinkPreview(link.id, NO_PREVIEW);
+  }
+  const after = { ...link, ...cleared, safetyExemptTarget: null, target, unsafeSince };
+  return { ok: true, value: present(after, { checking, origin: url.origin }) };
+};
+
+/** Switches a Link off and records who did. Shared by the REST route and MCP. */
+const disableLinkOutcome = async (
+  { store, checkSafety, now = () => new Date() }: CreateDeps,
+  reach: Reach,
+  origin: string
+): Promise<PresentedLink> => {
+  const { link, by, asSystem } = reach;
+  // A member switching off a Link the administrators already hold changes nothing.
+  const bySystem = asSystem || (!link.enabled && link.disabledBySystem);
+  await store.setLinkStatus({ at: now(), by, bySystem, enabled: false, linkId: link.id });
+  const checking = (await activeSafetyCheck(store, checkSafety)) !== undefined;
+  return present({ ...link, disabledBySystem: bySystem, enabled: false }, { checking, origin });
+};
+
+/** Switches a Link back on unless a System Administrator switched it off. Shared by REST and MCP. */
+const enableLinkOutcome = async (
+  { store, checkSafety, now = () => new Date() }: CreateDeps,
+  reach: Reach,
+  origin: string
+): Promise<OpResult<PresentedLink>> => {
+  const { link, by, asSystem } = reach;
+  if (!link.enabled && link.disabledBySystem && !asSystem) {
+    return { body: { error: "disabled-by-system" }, ok: false, status: 403 };
+  }
+  await store.setLinkStatus({ at: now(), by, bySystem: false, enabled: true, linkId: link.id });
+  const checking = (await activeSafetyCheck(store, checkSafety)) !== undefined;
+  return { ok: true, value: present({ ...link, disabledBySystem: false, enabled: true }, { checking, origin }) };
+};
+
+/** Visits of one Link by day, comparison stretch, split series and sources. Shared by REST and MCP. */
+const linkVisitsOutcome = async (
+  { store, now = () => new Date() }: Pick<CreateDeps, "store" | "now">,
+  linkId: number,
+  asked: { days: string | undefined; by: string | undefined }
+) => {
+  const { timeZone } = await store.getOrganization();
+  // `?days=` narrows it to a stretch and adds the one before it; `?by=` splits the days.
+  const comparison = await compareVisits(store, { linkId }, asked, { at: now(), splits: LINK_SPLITS, timeZone });
+  const since = comparison.since ?? undefined;
+  const days = since
+    ? (await store.listVisitDaysBy({ linkId, since }, null)).map(({ day, count }) => ({ count, day }))
+    : await store.listVisits(linkId);
+  const sources = await store.listVisitSources({ linkId, since });
+  return {
+    ...comparison,
+    browsers: sourcesOf(sources, "browser"),
+    countries: sourcesOf(sources, "country"),
+    days,
+    devices: sourcesOf(sources, "device"),
+    referrers: sourcesOf(sources, "referrer"),
+    total: days.reduce((sum, day) => sum + day.count, 0)
+  };
 };
 
 const registerLinkRoutes = (
@@ -350,8 +466,8 @@ const registerLinkRoutes = (
   });
 
   /**
-   * One Link, for its page in the UI. A person only: the API Key lists a Unit's Links and that
-   * is all it reads (AGENTS.md), so this adds nothing a leaked key could use.
+   * One Link, for its page in the UI. A person only: the API Key reads a Unit's Links through the
+   * list (and MCP's `get_link`, the same fields - ADR-0014), so this adds nothing a leaked key could use.
    */
   app.get("/api/links/:code", async (c) => {
     const reach = await reachLink(c, store, { peopleOnly: true });
@@ -372,36 +488,8 @@ const registerLinkRoutes = (
     if (reach instanceof Response) {
       return reach;
     }
-    const { link, by } = reach;
-    const body = await readJson(c);
-    const url = new URL(c.req.url);
-    const target = text(body?.target);
-    const problem = checkTarget(target, [url.hostname]) || (target === link.target ? "unchanged" : null);
-    if (problem) {
-      return c.json({ error: "bad-target", problem }, 422);
-    }
-    const { checking, listed, refused } = await screenTarget({ checkSafety, store }, target, body, by);
-    if (refused) {
-      return c.json({ error: "bad-target", problem: "unsafe" }, 422);
-    }
-    const at = now();
-    const unsafeSince = listed ? at : null;
-    const change = { at, by, linkId: link.id, newTarget: target, oldTarget: link.target, unsafeSince };
-    if (!(await changeIfUnmoved(store, body, change))) {
-      const current = await store.findLink(link.code);
-      return c.json({ error: "target-changed", target: current?.target ?? link.target }, 409);
-    }
-    if (listed) {
-      await store.recordSafetyChange({ at, by, change: "saved-unsafe", linkId: link.id, target });
-    }
-    // A preview set by hand described the old Target. Asked to, it goes, and the new Target's own
-    // title, description and image show instead.
-    const cleared = body?.resetPreview === true ? NO_PREVIEW : {};
-    if (body?.resetPreview === true) {
-      await store.updateLinkPreview(link.id, NO_PREVIEW);
-    }
-    const after = { ...link, ...cleared, safetyExemptTarget: null, target, unsafeSince };
-    return c.json(present(after, { checking, origin: url.origin }));
+    const result = await changeTargetOutcome({ checkSafety, now, store }, reach, new URL(c.req.url), await readJson(c));
+    return result.ok ? c.json(result.value) : c.json(result.body, result.status);
   });
 
   /**
@@ -534,11 +622,7 @@ const registerLinkRoutes = (
     if (reach instanceof Response) {
       return reach;
     }
-    const { link, by, asSystem } = reach;
-    // A member switching off a Link the administrators already hold changes nothing.
-    const bySystem = asSystem || (!link.enabled && link.disabledBySystem);
-    await store.setLinkStatus({ at: now(), by, bySystem, enabled: false, linkId: link.id });
-    return c.json(present({ ...link, disabledBySystem: bySystem, enabled: false }, await view(c)));
+    return c.json(await disableLinkOutcome({ checkSafety, now, store }, reach, new URL(c.req.url).origin));
   });
 
   app.post("/api/links/:code/enable", async (c) => {
@@ -546,12 +630,8 @@ const registerLinkRoutes = (
     if (reach instanceof Response) {
       return reach;
     }
-    const { link, by, asSystem } = reach;
-    if (!link.enabled && link.disabledBySystem && !asSystem) {
-      return c.json({ error: "disabled-by-system" }, 403);
-    }
-    await store.setLinkStatus({ at: now(), by, bySystem: false, enabled: true, linkId: link.id });
-    return c.json(present({ ...link, disabledBySystem: false, enabled: true }, await view(c)));
+    const result = await enableLinkOutcome({ checkSafety, now, store }, reach, new URL(c.req.url).origin);
+    return result.ok ? c.json(result.value) : c.json(result.body, result.status);
   });
 
   /**
@@ -652,29 +732,27 @@ const registerLinkRoutes = (
     if (reach instanceof Response) {
       return reach;
     }
-    const { timeZone } = await store.getOrganization();
-    // `?days=` narrows it to a stretch and adds the one before it; `?by=` splits the days.
-    const comparison = await compareVisits(
-      store,
-      { linkId: reach.link.id },
-      { by: c.req.query("by"), days: c.req.query("days") },
-      { at: now(), splits: LINK_SPLITS, timeZone }
+    return c.json(
+      await linkVisitsOutcome({ now, store }, reach.link.id, { by: c.req.query("by"), days: c.req.query("days") })
     );
-    const since = comparison.since ?? undefined;
-    const days = since
-      ? (await store.listVisitDaysBy({ linkId: reach.link.id, since }, null)).map(({ day, count }) => ({ count, day }))
-      : await store.listVisits(reach.link.id);
-    const sources = await store.listVisitSources({ linkId: reach.link.id, since });
-    return c.json({
-      ...comparison,
-      browsers: sourcesOf(sources, "browser"),
-      countries: sourcesOf(sources, "country"),
-      days,
-      devices: sourcesOf(sources, "device"),
-      referrers: sourcesOf(sources, "referrer"),
-      total: days.reduce((sum, day) => sum + day.count, 0)
-    });
   });
 };
 
-export { createLink, type LinkView, linkView, present, presentEntry, reachLink, registerLinkRoutes, sourcesOf };
+export {
+  changeTargetOutcome,
+  createLink,
+  createLinkOutcome,
+  disableLinkOutcome,
+  enableLinkOutcome,
+  type LinkView,
+  linkView,
+  linkVisitsOutcome,
+  type OpFailure,
+  type OpResult,
+  present,
+  presentEntry,
+  type Reach,
+  reachLink,
+  registerLinkRoutes,
+  sourcesOf
+};

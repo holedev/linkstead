@@ -152,6 +152,11 @@ const en = {
     failed: "The documentation page could not be loaded. The API's description is still at",
     intro:
       "You need an API Key, issued by a Unit Manager under API Keys. Press Authorize and paste the key to try each call on this page - the calls are real, and act on the Unit's real Links.",
+    mcpConfig: "Example configuration",
+    mcpEndpoint: "MCP endpoint",
+    mcpIntro:
+      "Connect an AI assistant that speaks the Model Context Protocol (MCP) over HTTP using the same API Key. It can perform the same six operations on that Unit's Links only.",
+    mcpTitle: "MCP server",
     title: "API documentation"
   },
   bulk: {
@@ -324,6 +329,7 @@ const en = {
     issuedOn: (date: string) => `Issued ${date}`,
     issueFor: (unit: string) => `Issue an API Key for ${unit}`,
     lead: "A key lets an application create Links, change a Target, switch Links off and on and read them - for this Unit, not another.",
+    mcpWith: "For MCP clients, point them at:",
     name: "Key name",
     namePlaceholder: "The journal's CRM",
     none: "The Unit has no keys yet.",

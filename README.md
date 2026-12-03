@@ -51,8 +51,9 @@ the right place when the page it points to moves next year.
 
 - **Units**: Links belong to units (a department, a journal, an office), so they stay when the
   person who made them leaves. Units sort their links into groups.
-- **REST API**: Units issue API keys so their own software can create links and change destinations.
-  A key acts on its own unit's links only. Documented with OpenAPI and Swagger UI.
+- **REST API & MCP**: Units issue API keys so their own software - or an AI assistant speaking the
+  Model Context Protocol (MCP) - can create links and change destinations. A key acts on its own
+  unit's links only. Documented with OpenAPI, Swagger UI and an MCP endpoint at `/api/mcp`.
 
 <br clear="right">
 
@@ -374,6 +375,31 @@ curl -X POST https://<your-worker>/api/links \
 
 The API deliberately does only these six things. Every change made through it is recorded under the
 key that made it. Accounts, units, keys and settings are managed in the UI only.
+
+### MCP server
+
+The same API key also connects AI assistants that speak the Model Context Protocol (MCP) over HTTP
+at **`https://<your-worker>/api/mcp`** (see `/app/api-docs` for a copyable snippet):
+
+```json
+{
+  "mcpServers": {
+    "linkstead": {
+      "type": "http",
+      "url": "https://<your-worker>/api/mcp",
+      "headers": {
+        "Authorization": "Bearer <api-key>"
+      }
+    }
+  }
+}
+```
+
+It exposes the same six operations as eight tools - `list_links` and `get_link` both read the unit's
+links; then `create_link`, `change_target`, `disable_link`, `enable_link`, `get_link_visits` and
+`get_link_qr` - scoped strictly to the key's unit
+and logged under that key. Changing a destination through MCP requires `expectedTarget` so an
+assistant always reads the current destination first.
 
 ## 📁 Project Structure
 
