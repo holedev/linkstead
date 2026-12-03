@@ -151,7 +151,19 @@ type VisitCounts = {
 };
 
 /** Which Visits to add up: one Link's or a whole Unit's, from a day on (`yyyy-mm-dd`) or ever. */
-type VisitScope = ({ linkId: number } | { unitId: number }) & { since?: string };
+type VisitScope = ({ linkId: number } | { unitId: number }) & { since?: string; until?: string };
+
+/**
+ * What Visits per day may be split by, to compare: the Link, its Group, or one of the ways a Visit
+ * is counted besides its day.
+ */
+type VisitSplit = "link" | "group" | VisitSourceKind;
+
+/**
+ * Visits of one day for one value of a split: a Link Code and its name, a Group's id and name
+ * ("" for the Links in no Group), or a source's value twice. Without a split, key and label are "".
+ */
+type SplitDayVisits = { day: string; key: string; label: string; count: number };
 
 /** A Deleted Link, for the System Administrator's list of them (ADR-0011). */
 type DeletedLink = {
@@ -368,6 +380,8 @@ type Store = {
   listVisitSources: (scope: VisitScope) => Promise<VisitSource[]>;
   /** A Unit's Visits per day, all its Links together, oldest first. */
   listUnitVisitDays: (unitId: number, since?: string) => Promise<DayVisits[]>;
+  /** Visits per day within the scope's days, oldest first, split by `by` or all together. */
+  listVisitDaysBy: (scope: VisitScope, by: VisitSplit | null) => Promise<SplitDayVisits[]>;
   /** A Unit's most opened Links over a stretch of days, most first. */
   listUnitTopLinks: (
     unitId: number,
@@ -517,6 +531,7 @@ export type {
   Role,
   SafetyListing,
   Snapshot,
+  SplitDayVisits,
   Store,
   UnitOverview,
   UnitRecord,
@@ -524,5 +539,6 @@ export type {
   VisitOrigin,
   VisitScope,
   VisitSource,
-  VisitSourceKind
+  VisitSourceKind,
+  VisitSplit
 };

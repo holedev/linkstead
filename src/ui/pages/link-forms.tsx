@@ -1,5 +1,6 @@
 import { FolderIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   Badge,
   Button,
@@ -16,7 +17,16 @@ import { forwardedTarget } from "../../domain/forwarding";
 import { isPermanent, REDIRECT_TYPES, type RedirectType } from "../../domain/redirect";
 import { checkTarget } from "../../domain/target";
 import { dayIn } from "../../domain/time-zone";
-import { ApiFailure, api, type HistoryEntry, type Link, type LinkGroup, type Visits } from "../api";
+import {
+  ApiFailure,
+  api,
+  type ComparedVisits,
+  type HistoryEntry,
+  type Link,
+  type LinkGroup,
+  type VisitSplit,
+  type Visits
+} from "../api";
 import { text } from "../i18n";
 import { messageOf } from "../messages";
 import { organization } from "../organization";
@@ -24,6 +34,18 @@ import { useSession } from "../session";
 import { isPast } from "./access-form";
 import { HourlyVisitsChart } from "./hourly-visits";
 import { VisitSources } from "./visit-sources";
+import {
+  ChangeNote,
+  CompareChart,
+  LINK_SPLITS,
+  type RangeDays,
+  RangePicker,
+  rangeParam,
+  readRange,
+  readSplit,
+  SplitPicker,
+  stretchDays
+} from "./visits-compare";
 
 /**
  * The parts of a Link that both its row in the list and its own page use: its badges, what a
@@ -217,55 +239,59 @@ const VisitsChart = ({ days }: { days: Visits["days"] }) => {
   );
 };
 
+/**
+ * A Link's Visits over a stretch, against the stretch before or split by source, then where they
+ * came from and, where Analytics Engine keeps it, by hour. The stretch and the split live in the
+ * address beside the tab, so the view can be sent.
+ */
 const VisitsPanel = ({ link }: { link: Link }) => {
-  const { data, error } = usePanel<Visits>(link.code, () => api.visits(link.code));
-  const recent = data?.days.slice(-RECENT_DAYS).reverse() ?? [];
-  const peak = Math.max(1, ...recent.map((day) => day.count));
+  const [params, setParams] = useSearchParams();
+  const range = readRange(params.get("days"));
+  const by = readSplit(params.get("by"), LINK_SPLITS);
+  const { data, error } = usePanel<ComparedVisits>(`${link.code}:${range}:${by}`, () =>
+    api.visits(link.code, range, by)
+  );
+
+  const choose = (next: { days?: RangeDays; by?: VisitSplit | null }) =>
+    setParams(
+      (current) => {
+        const query = new URLSearchParams(current);
+        const daysParam = rangeParam(next.days === undefined ? range : next.days);
+        const byParam = next.by === undefined ? by : next.by;
+        query.delete("days");
+        query.delete("by");
+        if (daysParam) {
+          query.set("days", daysParam);
+        }
+        if (byParam) {
+          query.set("by", byParam);
+        }
+        return query;
+      },
+      { replace: true }
+    );
 
   return (
     <div>
       <p className='text-muted-foreground text-xs'>{t.visitsEstimate}</p>
+      <div className='mt-3 flex flex-wrap items-center justify-between gap-3'>
+        <RangePicker onChange={(next) => choose({ days: next })} value={range} />
+        <SplitPicker offered={LINK_SPLITS} onChange={(next) => choose({ by: next })} value={by} />
+      </div>
       <ErrorText>{error}</ErrorText>
       {!(data || error) && <p className='mt-2 text-muted-foreground text-sm'>{common.loading}</p>}
       {data && (
-        <p className='mt-2 text-sm'>
-          {t.totalAbout} <strong>{number.format(data.total)}</strong> {t.totalVisits}
-        </p>
+        <div className='mt-3'>
+          <p className='text-sm'>
+            {t.totalAbout} <strong>{number.format(data.total)}</strong> {t.totalVisits}
+          </p>
+          <ChangeNote before={data.previous?.total ?? null} days={stretchDays(data)} now={data.total} />
+        </div>
       )}
       {data && (
         <div className='mt-4'>
-          <VisitsChart days={data.days} />
+          <CompareChart data={data} />
         </div>
-      )}
-      {data && data.days.length > RECENT_DAYS && (
-        <p className='mt-1 text-muted-foreground text-xs'>{t.recentDays(RECENT_DAYS)}</p>
-      )}
-      {recent.length > 0 && (
-        <table className='mt-2 w-full text-sm'>
-          <thead className='sr-only'>
-            <tr>
-              <th>{t.day}</th>
-              <th>{t.visits}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recent.map((day) => (
-              <tr key={day.day}>
-                <td className='w-24 py-0.5 pr-2 text-muted-foreground tabular-nums'>{formatDay(day.day)}</td>
-                <td className='py-0.5'>
-                  <div className='flex items-center gap-2'>
-                    <div
-                      aria-hidden='true'
-                      className='h-2 min-w-0.5 rounded-sm bg-primary'
-                      style={{ width: `${(day.count / peak) * 70}%` }}
-                    />
-                    <span className='tabular-nums'>{number.format(day.count)}</span>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       )}
       {data && (
         <div className='mt-5 border-t pt-4'>

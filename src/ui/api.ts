@@ -120,10 +120,25 @@ type Visits = {
 };
 /** Visits by hour of the day, 0 to 23, over the last `days` - where Analytics Engine keeps them. */
 type HourlyVisits = { days: number; hours: number[] };
-/** A Unit's Visits over a stretch of days, or since the start when `since` is null. */
-type UnitVisits = Visits & {
+/** What Visits per day may be split by, to compare. A Link's own view offers the sources only. */
+type VisitSplit = "link" | "group" | "country" | "referrer" | "device" | "browser";
+type DayCount = { day: string; count: number };
+/**
+ * One line of a split: a Link Code and its name, a Group's id and name ("" for the Links in none),
+ * or a source's value twice; `other` for every value past the five with the most Visits.
+ */
+type VisitSeries = { key: string; label: string; other: boolean; days: DayCount[] };
+/** Visits over a stretch of days, or since the start when `since` is null; with the stretch before. */
+type ComparedVisits = Visits & {
   since: string | null;
   today: string;
+  /** The stretch of as many days just before, or null for "since the start". */
+  previous: { since: string; until: string; total: number; days: DayCount[] } | null;
+  by: VisitSplit | null;
+  series: VisitSeries[];
+};
+/** A Unit's Visits over a stretch of days, or since the start when `since` is null. */
+type UnitVisits = ComparedVisits & {
   topLinks: { code: string; name: string; count: number }[];
 };
 type LogoChoice = "inherit" | "none" | "custom";
@@ -211,6 +226,19 @@ const upload = async (path: string, file: File): Promise<void> => {
   if (!response.ok) {
     throw await failureOf(response);
   }
+};
+
+/** `?days=` and `?by=` as asked; neither for every day so far, all together. */
+const visitQuery = (days: number | null, by: VisitSplit | null): string => {
+  const params = new URLSearchParams();
+  if (days) {
+    params.set("days", String(days));
+  }
+  if (by) {
+    params.set("by", by);
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
 };
 
 const api = {
@@ -358,19 +386,22 @@ const api = {
   unitLogoPreview: (unitId: number) => svg(`/api/units/${unitId}/qr-preview`),
   unitVisitHours: (unitId: number, days: number) =>
     call<HourlyVisits>("GET", `/api/units/${unitId}/visits/hours?days=${days}`),
-  unitVisits: (unitId: number, days: number | null) =>
-    call<UnitVisits>("GET", `/api/units/${unitId}/visits${days ? `?days=${days}` : ""}`),
+  unitVisits: (unitId: number, days: number | null, by: VisitSplit | null = null) =>
+    call<UnitVisits>("GET", `/api/units/${unitId}/visits${visitQuery(days, by)}`),
   updateLinkDetails: (code: string, name: string, note: string) =>
     call<Link>("PUT", `/api/links/${code}/details`, { name, note }),
   uploadLinkLogo: (code: string, file: File) => upload(`/api/links/${code}/qr-logo`, file),
   uploadUnitLogo: (unitId: number, file: File) => upload(`/api/units/${unitId}/qr-logo`, file),
-  visits: (code: string) => call<Visits>("GET", `/api/links/${code}/visits`)
+  visits: (code: string, days: number | null = null, by: VisitSplit | null = null) =>
+    call<ComparedVisits>("GET", `/api/links/${code}/visits${visitQuery(days, by)}`)
 };
 
 export {
   ApiFailure,
   type ApiKey,
   api,
+  type ComparedVisits,
+  type DayCount,
   type DeletedLink,
   type FoundLink,
   type HistoryEntry,
@@ -391,6 +422,8 @@ export {
   type UnitMembership,
   type UnitOverview,
   type UnitVisits,
+  type VisitSeries,
   type VisitSource,
+  type VisitSplit,
   type Visits
 };

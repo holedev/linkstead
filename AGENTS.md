@@ -169,14 +169,14 @@ by `Authorization: Bearer <API Key>`; a route says which of the two it accepts.
 | `PUT /api/links/:code/redirect` | a Member | changes the Redirect Type (301, 302, 307, 308; ADR-0009), logged; an API Key only chooses it on `POST /api/links` |
 | `PUT /api/links/:code/forwarding` | a Member | `{"enabled"}`: switches Path Forwarding (ADR-0013), logged; an API Key only chooses it on `POST /api/links` |
 | `GET /api/links/:code` | a Member | one Link, for its page in the UI; never an API Key |
-| `GET /api/links/:code/visits`, `GET /api/links/:code/qr` | a Member, or an API Key | Visits per day, country, referring site, device and browser; the QR as SVG, `?style=` one of the fixed looks in `domain/qr-style.ts` |
+| `GET /api/links/:code/visits`, `GET /api/links/:code/qr` | a Member, or an API Key | Visits per day, country, referring site, device and browser - `?days=` for a stretch with the one before it, `?by=` a source to split the days by (`routes/visit-compare.ts`); the QR as SVG, `?style=` one of the fixed looks in `domain/qr-style.ts` |
 | `GET /api/links/:code/visits/hours`, `GET /api/units/:unitId/visits/hours?days=` | a Member | Visits by hour of day over 7, 30 or 90 days, from Analytics Engine; `404 hourly-unavailable` without it |
 | `GET /api/links/:code/history` | a Member | every change of Target, Redirect Type, Path Forwarding, state and Unit |
 | `POST /api/links/:code/archive`, `.../unarchive` | a Member | puts a Link away from the list, or back; it keeps opening |
 | `PUT /api/links/:code/access`, `PUT /api/links/:code/qr-shape` | a Member | the Link's password and expiry (ADR-0006); how its QR is drawn |
 | `POST /:code`, `POST /:code/*` | anyone | the password page's form: right, a 303 to the Target; 10 wrong in a minute, 429 |
 | `DELETE /api/links/:code` | Unit Manager, or a System Administrator | deletes a Link, with `{"confirmCode"}` the Link Code typed back; the code stays taken (ADR-0004) |
-| `GET /api/units/:unitId/visits?days=` | a Member | the Unit's Visits at a glance: per day, most opened Links, countries, referring sites, devices, browsers |
+| `GET /api/units/:unitId/visits?days=&by=` | a Member | the Unit's Visits at a glance: per day against the stretch before, split by Link, Group or source (the five largest and the rest), most opened Links, countries, referring sites, devices, browsers |
 | `PUT /api/links/:code/details`, `PUT /api/links/:code/qr-logo` | a Member | rewords Link Name and note; the Link's logo choice |
 | `PUT /api/links/:code/group`, `/api/units/:unitId/groups...` | a Member | sorts a Link into a Group; makes, renames and deletes the Unit's Groups |
 | `GET`, `PUT /api/links/:code/preview` | a Member | the share preview: what the Target says, and the Link's own title, description and image |

@@ -105,4 +105,4 @@ const VisitSources = ({ visits }: { visits: Pick<Visits, "countries" | "referrer
   </div>
 );
 
-export { countryName, VisitSources };
+export { browserName, countryName, deviceName, siteName, VisitSources };

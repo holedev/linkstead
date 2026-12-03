@@ -1,13 +1,11 @@
 import type { Hono } from "hono";
 import { hourIn } from "../../domain/time-zone";
-import { visitDay } from "../../domain/visit";
 import type { EventCount } from "../../domain/visit-events";
 import type { AppContext, AppDeps, AppEnv } from "../context";
 import { memberUnit } from "./export";
 import { reachLink, sourcesOf } from "./links";
+import { compareVisits, UNIT_SPLITS } from "./visit-compare";
 
-/** The stretches the overview offers, in days. Anything else is "since the start". */
-const RANGES: ReadonlySet<number> = new Set([7, 30, 90, 365]);
 const TOP_LINKS = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -63,19 +61,23 @@ const registerStatsRoutes = (app: Hono<AppEnv>, { store, now = () => new Date(),
       return unit;
     }
     const { timeZone } = await store.getOrganization();
-    const range = Number(c.req.query("days"));
-    // The first day counted: today is one of the `range` days.
-    const since = RANGES.has(range) ? visitDay(new Date(now().getTime() - (range - 1) * DAY_MS), timeZone) : undefined;
+    // The stretch looked at, the one before it, and the days split as asked.
+    const comparison = await compareVisits(
+      store,
+      { unitId: unit.id },
+      { by: c.req.query("by"), days: c.req.query("days") },
+      { at: now(), splits: UNIT_SPLITS, timeZone }
+    );
+    const since = comparison.since ?? undefined;
     const days = await store.listUnitVisitDays(unit.id, since);
     const sources = await store.listVisitSources({ since, unitId: unit.id });
     return c.json({
+      ...comparison,
       browsers: sourcesOf(sources, "browser"),
       countries: sourcesOf(sources, "country"),
       days,
       devices: sourcesOf(sources, "device"),
       referrers: sourcesOf(sources, "referrer"),
-      since: since ?? null,
-      today: visitDay(now(), timeZone),
       topLinks: await store.listUnitTopLinks(unit.id, since, TOP_LINKS),
       total: days.reduce((sum, day) => sum + day.count, 0)
     });

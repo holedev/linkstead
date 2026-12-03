@@ -252,6 +252,8 @@ describe("reading Visits", () => {
 
     const expected = {
       browsers: [{ count: 3, value: "safari" }],
+      // Without `?days=` and `?by=`: every day so far, nothing to compare it with.
+      by: null,
       countries: [
         { count: 2, value: "VN" },
         { count: 1, value: "" }
@@ -261,10 +263,14 @@ describe("reading Visits", () => {
         { count: 1, day: "2027-03-02" }
       ],
       devices: [{ count: 3, value: "mobile" }],
+      previous: null,
       referrers: [
         { count: 2, value: "facebook.com" },
         { count: 1, value: "" }
       ],
+      series: [],
+      since: null,
+      today: "2027-03-02",
       total: 3
     };
     expect(await (await admin.get("/api/links/cfp-2027/visits")).json()).toEqual(expected);

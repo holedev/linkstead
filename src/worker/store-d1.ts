@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, lte, type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { alias, getTableConfig } from "drizzle-orm/sqlite-core";
 import {
@@ -177,6 +177,21 @@ const LINK_CHILD_TABLES = [
   "daily_visits",
   "daily_visit_sources"
 ];
+
+/** What Visits per day are split by when it is the Link or its Group: none, all together. */
+const linkSplit = (by: "link" | "group" | null): { key: SQL<string>; label: SQL<string>; groupBy: SQL[] } => {
+  if (by === "link") {
+    return { groupBy: [sql`${links.id}`], key: sql<string>`${links.code}`, label: sql<string>`${links.name}` };
+  }
+  if (by === "group") {
+    return {
+      groupBy: [sql`${links.groupId}`],
+      key: sql<string>`coalesce(cast(${links.groupId} as text), '')`,
+      label: sql<string>`coalesce(${linkGroups.name}, '')`
+    };
+  }
+  return { groupBy: [], key: sql<string>`''`, label: sql<string>`''` };
+};
 
 /** True when that Unit would still have a Unit Manager without this membership as one. */
 const KEEPS_A_MANAGER = `(role != 'manager' OR (SELECT count(*) FROM memberships WHERE unit_id = ?2 AND role = 'manager') > 1)`;
@@ -946,6 +961,52 @@ const createD1Store = (database: D1Database): Store => {
         .groupBy(dailyVisits.day)
         .orderBy(dailyVisits.day)
         .all(),
+
+    listVisitDaysBy: (scope, by) => {
+      if (by === null || by === "link" || by === "group") {
+        const split = linkSplit(by);
+        return db
+          .select({
+            count: sql<number>`sum(${dailyVisits.count})`.mapWith(Number),
+            day: dailyVisits.day,
+            key: split.key,
+            label: split.label
+          })
+          .from(dailyVisits)
+          .innerJoin(links, eq(links.id, dailyVisits.linkId))
+          .leftJoin(linkGroups, eq(linkGroups.id, links.groupId))
+          .where(
+            and(
+              scopeOf(scope),
+              scope.since ? gte(dailyVisits.day, scope.since) : undefined,
+              scope.until ? lte(dailyVisits.day, scope.until) : undefined
+            )
+          )
+          .groupBy(dailyVisits.day, ...split.groupBy)
+          .orderBy(dailyVisits.day)
+          .all();
+      }
+      return db
+        .select({
+          count: sql<number>`sum(${dailyVisitSources.count})`.mapWith(Number),
+          day: dailyVisitSources.day,
+          key: dailyVisitSources.value,
+          label: dailyVisitSources.value
+        })
+        .from(dailyVisitSources)
+        .innerJoin(links, eq(links.id, dailyVisitSources.linkId))
+        .where(
+          and(
+            scopeOf(scope),
+            eq(dailyVisitSources.kind, by),
+            scope.since ? gte(dailyVisitSources.day, scope.since) : undefined,
+            scope.until ? lte(dailyVisitSources.day, scope.until) : undefined
+          )
+        )
+        .groupBy(dailyVisitSources.day, dailyVisitSources.value)
+        .orderBy(dailyVisitSources.day)
+        .all();
+    },
 
     listVisitSources: async (scope) => {
       const rows = await db

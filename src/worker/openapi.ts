@@ -53,6 +53,12 @@ const SOURCE = {
   type: "object"
 };
 
+/** Visits of one day, in the Organization's time zone. */
+const DAY = {
+  properties: { count: { type: "integer" }, day: { example: "2027-03-01", type: "string" } },
+  type: "object"
+};
+
 const openApiDocument = (origin: string, organizationName: string) => ({
   components: {
     schemas: {
@@ -323,7 +329,25 @@ const openApiDocument = (origin: string, organizationName: string) => ({
         description:
           "By day in the Organization's time zone, oldest first; a day without Visits has no row. An estimate: the openings chat apps such as Zalo and Facebook make to build a preview are left out where they can be recognised.",
         operationId: "linkVisits",
-        parameters: [CODE],
+        parameters: [
+          CODE,
+          {
+            description:
+              "The last 7, 30, 90 or 365 days, today included; left out, every day so far. With it, `previous` is the stretch of as many days just before.",
+            in: "query",
+            name: "days",
+            required: false,
+            schema: { enum: [7, 30, 90, 365], type: "integer" }
+          },
+          {
+            description:
+              "Splits the days by source into `series`: the five values with the most Visits, then the rest as one.",
+            in: "query",
+            name: "by",
+            required: false,
+            schema: { enum: ["country", "referrer", "device", "browser"], type: "string" }
+          }
+        ],
         responses: {
           200: {
             content: json({
@@ -339,17 +363,21 @@ const openApiDocument = (origin: string, organizationName: string) => ({
                   items: SOURCE,
                   type: "array"
                 },
-                days: {
-                  items: {
-                    properties: { count: { type: "integer" }, day: { example: "2027-03-01", type: "string" } },
-                    type: "object"
-                  },
-                  type: "array"
-                },
+                days: { items: DAY, type: "array" },
                 devices: {
                   description: "By kind of device (`mobile`, `tablet`, `desktop`, `other`), most first.",
                   items: SOURCE,
                   type: "array"
+                },
+                previous: {
+                  description: "The stretch just before, as many days long; null without `days`.",
+                  properties: {
+                    days: { items: DAY, type: "array" },
+                    since: { type: "string" },
+                    total: { type: "integer" },
+                    until: { type: "string" }
+                  },
+                  type: ["object", "null"]
                 },
                 referrers: {
                   description:
@@ -357,6 +385,22 @@ const openApiDocument = (origin: string, organizationName: string) => ({
                   items: SOURCE,
                   type: "array"
                 },
+                series: {
+                  description:
+                    "The days split as `by` asked: one entry per value, most Visits first, and one with `other` true for the rest. Empty without `by`.",
+                  items: {
+                    properties: {
+                      days: { items: DAY, type: "array" },
+                      key: { type: "string" },
+                      label: { type: "string" },
+                      other: { type: "boolean" }
+                    },
+                    type: "object"
+                  },
+                  type: "array"
+                },
+                since: { description: "The first day counted; null without `days`.", type: ["string", "null"] },
+                today: { description: "Today, in the Organization's time zone.", type: "string" },
                 total: { type: "integer" }
               },
               type: "object"

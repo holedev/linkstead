@@ -61,6 +61,8 @@ the right place when the page it points to moves next year.
 <img src="docs/images/en/visits.svg" width="420" align="right" alt="Visits by day, by country and by device, with a mark that no visitor is identified">
 
 - Visits are counted per link per day, by country, referring site, device and browser.
+- They are the first screen after signing in: each stretch beside the one before it, and the days
+  split by link, group or source to see which one moved.
 - Nothing that identifies a visitor is kept: no IP address, no user agent. Preview bots from chat
   apps are left out.
 

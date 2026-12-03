@@ -60,6 +60,8 @@ vào năm sau.
 <img src="docs/images/vi/visits.svg" width="420" align="right" alt="Lượt mở theo ngày, quốc gia và thiết bị, kèm dấu hiệu không nhận diện người mở">
 
 - Lượt mở được đếm theo link, theo ngày, quốc gia, nguồn giới thiệu, thiết bị và trình duyệt.
+- Đây là màn hình đầu tiên sau khi đăng nhập: mỗi kỳ đặt cạnh kỳ trước, và các ngày được chia theo
+  link, nhóm hoặc nguồn để thấy cái nào thay đổi.
 - Không lưu gì nhận ra được người mở: không địa chỉ IP, không user agent. Bỏ qua lượt mở do app chat
   tạo bản xem trước.
 

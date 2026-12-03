@@ -10,6 +10,7 @@ import { fetchPage as fetchRealPage } from "../fetch-page";
 import { positiveInt, readJson, text } from "../http";
 import { activeSafetyCheck, isListedUnsafe, type SafetyCheck } from "../safety";
 import type { Author, HistoryEntry, LinkRecord, NewLink, Store, VisitSource } from "../store";
+import { compareVisits, LINK_SPLITS } from "./visit-compare";
 
 const MAX_NAME = 200;
 const MAX_NOTE = 1000;
@@ -651,9 +652,21 @@ const registerLinkRoutes = (
     if (reach instanceof Response) {
       return reach;
     }
-    const days = await store.listVisits(reach.link.id);
-    const sources = await store.listVisitSources({ linkId: reach.link.id });
+    const { timeZone } = await store.getOrganization();
+    // `?days=` narrows it to a stretch and adds the one before it; `?by=` splits the days.
+    const comparison = await compareVisits(
+      store,
+      { linkId: reach.link.id },
+      { by: c.req.query("by"), days: c.req.query("days") },
+      { at: now(), splits: LINK_SPLITS, timeZone }
+    );
+    const since = comparison.since ?? undefined;
+    const days = since
+      ? (await store.listVisitDaysBy({ linkId: reach.link.id, since }, null)).map(({ day, count }) => ({ count, day }))
+      : await store.listVisits(reach.link.id);
+    const sources = await store.listVisitSources({ linkId: reach.link.id, since });
     return c.json({
+      ...comparison,
       browsers: sourcesOf(sources, "browser"),
       countries: sourcesOf(sources, "country"),
       days,
