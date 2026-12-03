@@ -165,6 +165,11 @@ const links = sqliteTable(
      */
     passwordHash: text("password_hash"),
     /**
+     * Whether a Trailing Path, and the visitor's query, are carried on to the Target
+     * (`domain/forwarding.ts`, ADR-0013). Every switch is recorded in `forwarding_changes`.
+     */
+    pathForwarding: integer("path_forwarding", { mode: "boolean" }).notNull().default(false),
+    /**
      * How the Link looks when pasted into a chat or a post, where its Unit wants that set by hand.
      * Empty takes the Target's own (`domain/preview.ts`). Public, unlike the Link Name and the note.
      */
@@ -231,6 +236,22 @@ const redirectChanges = sqliteTable(
     oldType: integer("old_type").$type<RedirectType>().notNull()
   },
   (table) => [index("redirect_changes_link_idx").on(table.linkId)]
+);
+
+/** Every switch of a Link's Path Forwarding, and who made it (ADR-0013). */
+const forwardingChanges = sqliteTable(
+  "forwarding_changes",
+  {
+    byAccountId: integer("by_account_id").references(() => accounts.id),
+    byApiKeyId: integer("by_api_key_id").references(() => apiKeys.id),
+    createdAt: createdAt(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    linkId: integer("link_id")
+      .notNull()
+      .references(() => links.id)
+  },
+  (table) => [index("forwarding_changes_link_idx").on(table.linkId)]
 );
 
 /** Every move of a Link from one Unit to another. Its address does not change (ADR-0002). */
@@ -436,6 +457,7 @@ export {
   apiKeyUsage,
   dailyVisitSources,
   dailyVisits,
+  forwardingChanges,
   integrationRuns,
   linkGroups,
   linkPasswordFailures,

@@ -22,6 +22,13 @@
       "when": 1795926168284,
       "tag": "0002_restore_and_purge_deleted_links",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796280390655,
+      "tag": "0003_path_forwarding",
+      "breakpoints": true
     }
   ]
 }

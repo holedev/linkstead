@@ -49,6 +49,17 @@ good, yet the Target can still change: no type is ever remembered by a browser (
 when the Link is created, and every change after is recorded with who made it.
 _Avoid_: status code, mã phản hồi, redirect code.
 
+**Trailing Path** (Vi: Phần đuôi):
+Whatever a visitor types after a **Link Code** - `/x/issues/3` in `/gh/x/issues/3`. Never part of
+the Link Code, and never kept: a **Visit** through it is a Visit of the Link (ADR-0013).
+
+**Path Forwarding** (Vi: Chuyển tiếp phần đuôi):
+What lets a **Link** carry a **Trailing Path**, and the visitor's query, on to its **Target**:
+`/gh/x` reaches `https://github.com/holedev/x` when `gh` sends to `https://github.com/holedev`. Off
+unless its Unit switched it on for that Link; without it, a Trailing Path shows the notice for an
+unknown address. It never reaches above the Target's own path (ADR-0013).
+_Avoid_: wildcard, catch-all, deep link, redirect con.
+
 **QR**:
 A printable picture of a **Link**. It always carries the Link, never the **Target**, which is what
 lets the Target change after printing. It shows the **Organization**'s logo unless its **Unit** set

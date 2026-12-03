@@ -93,6 +93,11 @@ const openApiDocument = (origin: string, organizationName: string) => ({
           logoChoice: { enum: ["inherit", "none", "custom"], type: "string" },
           name: { description: "The Link Name: what it is for. Only the Unit's members see it.", type: "string" },
           note: { type: "string" },
+          pathForwarding: {
+            description:
+              "Whether whatever follows the Link Code in an opened address - `/x` in `/code/x` - and the visitor's query are carried on to the Target: `/code/x` reaches `<Target>/x`. Never above the Target's own path. Switched in the UI.",
+            type: "boolean"
+          },
           preview: {
             description:
               "Title, description and image shown when the Link is pasted in a chat. Empty: the Target's own.",
@@ -187,6 +192,12 @@ const openApiDocument = (origin: string, organizationName: string) => ({
               },
               name: { example: "Conference poster, A3 print", maxLength: 200, type: "string" },
               note: { maxLength: 1000, type: "string" },
+              pathForwarding: {
+                default: false,
+                description:
+                  "Carries whatever follows the Link Code, and the visitor's query, on to the Target: `/code/x` reaches `<Target>/x`. Left out: off, and such an address shows the notice for an unknown Link. Only people switch it afterwards.",
+                type: "boolean"
+              },
               redirectType: {
                 default: 302,
                 description:

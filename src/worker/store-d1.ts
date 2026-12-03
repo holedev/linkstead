@@ -6,6 +6,7 @@ import {
   apiKeys,
   dailyVisitSources,
   dailyVisits,
+  forwardingChanges,
   integrationRuns,
   linkGroups,
   linkRestorations,
@@ -60,6 +61,7 @@ const NEW_LINK_COLUMNS = {
   name: links.name,
   note: links.note,
   passwordHash: links.passwordHash,
+  pathForwarding: links.pathForwarding,
   previewDescription: links.previewDescription,
   previewImage: links.previewImage,
   previewTitle: links.previewTitle,
@@ -89,6 +91,7 @@ const SNAPSHOT_TABLES = [
   links,
   targetChanges,
   redirectChanges,
+  forwardingChanges,
   statusChanges,
   safetyChanges,
   unitChanges,
@@ -103,6 +106,7 @@ const SNAPSHOT_TABLES = [
 /** Tables added after the first snapshots were made: one without them is still read, as empty. */
 const LATER_TABLES: ReadonlySet<string> = new Set([
   "daily_visit_sources",
+  "forwarding_changes",
   "link_restorations",
   "organization",
   "redirect_changes",
@@ -164,6 +168,7 @@ const deleters = alias(accounts, "deleters");
 const LINK_CHILD_TABLES = [
   "target_changes",
   "redirect_changes",
+  "forwarding_changes",
   "status_changes",
   "unit_changes",
   "safety_changes",
@@ -478,6 +483,7 @@ const createD1Store = (database: D1Database): Store => {
           expiresAt: links.expiresAt,
           id: links.id,
           passwordHash: links.passwordHash,
+          pathForwarding: links.pathForwarding,
           previewDescription: links.previewDescription,
           previewImage: links.previewImage,
           previewTitle: links.previewTitle,
@@ -658,6 +664,19 @@ const createD1Store = (database: D1Database): Store => {
         .where(eq(redirectChanges.linkId, linkId))
         .orderBy(desc(redirectChanges.id))
         .all();
+      const forwardings = await db
+        .select({
+          at: forwardingChanges.createdAt,
+          email: accounts.email,
+          enabled: forwardingChanges.enabled,
+          keyName: apiKeys.name
+        })
+        .from(forwardingChanges)
+        .leftJoin(accounts, eq(accounts.id, forwardingChanges.byAccountId))
+        .leftJoin(apiKeys, eq(apiKeys.id, forwardingChanges.byApiKeyId))
+        .where(eq(forwardingChanges.linkId, linkId))
+        .orderBy(desc(forwardingChanges.id))
+        .all();
       const statuses = await db
         .select({
           at: statusChanges.createdAt,
@@ -756,6 +775,12 @@ const createD1Store = (database: D1Database): Store => {
           kind: "redirect" as const,
           newType: row.newType,
           oldType: row.oldType
+        })),
+        ...forwardings.map((row) => ({
+          at: row.at,
+          by: authorName(row),
+          enabled: row.enabled,
+          kind: "forwarding" as const
         })),
         ...statuses.map((row) => ({
           at: row.at,
@@ -1247,6 +1272,22 @@ const createD1Store = (database: D1Database): Store => {
 
     setLinkExpiry: async (linkId, expiresAt) => {
       await db.update(links).set({ expiresAt }).where(eq(links.id, linkId));
+    },
+
+    setLinkForwarding: async ({ linkId, enabled, by, at }) => {
+      // As with a Target: the line and the switch in one transaction, and neither when nothing changes.
+      const [, updated] = await database.batch([
+        database
+          .prepare(
+            `INSERT INTO forwarding_changes (link_id, enabled, by_account_id, by_api_key_id, created_at)
+             SELECT id, ?1, ?2, ?3, ?4 FROM links WHERE id = ?5 AND path_forwarding != ?1`
+          )
+          .bind(Number(enabled), by.accountId, by.apiKeyId, at.getTime(), linkId),
+        database
+          .prepare("UPDATE links SET path_forwarding = ?1 WHERE id = ?2 AND path_forwarding != ?1")
+          .bind(Number(enabled), linkId)
+      ]);
+      return (updated?.meta.changes ?? 0) > 0;
     },
 
     setLinkGroup: async (linkId, groupId) => {

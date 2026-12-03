@@ -49,6 +49,8 @@ type OpenableLink = LinkPreview & {
   passwordHash: string | null;
   /** What it answers with when it sends the visitor on (ADR-0009). */
   redirectType: RedirectType;
+  /** Whether it carries a Trailing Path on to its Target (ADR-0013). */
+  pathForwarding: boolean;
 };
 
 type LinkRecord = LinkPreview & {
@@ -87,6 +89,8 @@ type LinkRecord = LinkPreview & {
   qrShape: QrShape;
   /** What it answers with when it sends the visitor on (ADR-0009). */
   redirectType: RedirectType;
+  /** Whether it carries a Trailing Path on to its Target (ADR-0013). */
+  pathForwarding: boolean;
 };
 
 /** Who made a change: a person or an API Key, never both. */
@@ -95,12 +99,13 @@ type Author = { accountId: number | null; apiKeyId: number | null };
 type AuthorName = { kind: "account"; email: string } | { kind: "key"; name: string } | null;
 
 /**
- * One line of a Link's history: its Target or its Redirect Type was changed, it moved to another
- * Unit, it was switched off or on, or it was deleted.
+ * One line of a Link's history: its Target or its Redirect Type was changed, its Path Forwarding
+ * switched, it moved to another Unit, it was switched off or on, or it was deleted.
  */
 type HistoryEntry = { at: Date; by: AuthorName } & (
   | { kind: "target"; oldTarget: string; newTarget: string }
   | { kind: "redirect"; oldType: RedirectType; newType: RedirectType }
+  | { kind: "forwarding"; enabled: boolean }
   | { kind: "unit"; oldUnitName: string; newUnitName: string }
   | { kind: "status"; enabled: boolean; bySystem: boolean }
   | { kind: "safety"; change: SafetyChange; target: string }
@@ -184,6 +189,8 @@ type NewLink = {
   unitId: number;
   /** 302 when left out. */
   redirectType?: RedirectType;
+  /** Off when left out (ADR-0013). */
+  pathForwarding?: boolean;
   createdByAccountId: number | null;
   createdByApiKeyId: number | null;
 };
@@ -311,6 +318,11 @@ type Store = {
    * already that type, and nothing is written.
    */
   setLinkRedirect: (change: { linkId: number; type: RedirectType; by: Author; at: Date }) => Promise<boolean>;
+  /**
+   * Switches Path Forwarding and records it, together or not at all. False when it was already so,
+   * and nothing is written (ADR-0013).
+   */
+  setLinkForwarding: (change: { linkId: number; enabled: boolean; by: Author; at: Date }) => Promise<boolean>;
   /** Switches a Link off or on and records it. False when it was already in that state. */
   setLinkStatus: (change: {
     linkId: number;

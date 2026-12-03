@@ -27,6 +27,9 @@ the right place when the page it points to moves next year.
   new one. Every change is recorded with who made it.
 - **Redirect types**: Each link redirects with 302 (the default), 307, 301 or 308. Every redirect
   is sent uncached, so a changed destination always takes effect.
+- **Path forwarding**: A link can pass on whatever follows its code: with `gh` pointing at
+  `https://github.com/holedev`, `/gh/x` reaches `https://github.com/holedev/x`. Off unless switched
+  on for that link, and never reaching above the destination's own path.
 
 <br clear="right">
 

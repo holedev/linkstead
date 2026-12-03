@@ -1,4 +1,5 @@
 import { type Context, Hono } from "hono";
+import { forwardedTarget } from "../domain/forwarding";
 import { isWellFormedCode, normalizeCode, SYSTEM_RESERVED_CODES } from "../domain/link-code";
 import { matchesLinkPassword } from "../domain/link-password";
 import { isLanguage } from "../domain/organization";
@@ -57,6 +58,17 @@ const lockedPreviewOf = (link: OpenableLink, site: Site) =>
     { description: link.previewDescription, image: link.previewImage, title: link.previewTitle },
     site.language
   );
+
+/**
+ * What the visitor typed after the Link Code, still percent-encoded: `/x/issues/3` in
+ * `/gh/x/issues/3`, or "" when nothing or only a slash follows it (ADR-0013).
+ */
+const trailingPathOf = (url: string): string => {
+  const { pathname } = new URL(url);
+  const after = pathname.indexOf("/", 1);
+  const trailing = after < 0 ? "" : pathname.slice(after);
+  return trailing.replace(/\/+/g, "") === "" ? "" : trailing;
+};
 
 /** Wrong passwords a Link takes in a minute before it asks the visitor to wait (ADR-0006). */
 const MAX_WRONG_PASSWORDS = 10;
@@ -151,14 +163,20 @@ const createApp = (deps: AppDeps) => {
     return response;
   });
 
-  /** The page of Open Graph tags a preview fetcher is given: the Link's own, else its Target's. */
-  const previewPageOf = async (link: OpenableLink, linkUrl: string) => {
-    const own = { description: link.previewDescription, image: link.previewImage, title: link.previewTitle };
-    const page = own.title && own.description && own.image ? null : await fetchPage(link.target);
+  /**
+   * The page of Open Graph tags a preview fetcher is given: the Link's own, else its Target's.
+   * Through a Trailing Path, the forwarded page's alone: the Link's own words describe its Target,
+   * not the page a visitor made the address for (ADR-0013).
+   */
+  const previewPageOf = async (link: OpenableLink, linkUrl: string, destination: string, forwarded: boolean) => {
+    const own = forwarded
+      ? { description: "", image: "", title: "" }
+      : { description: link.previewDescription, image: link.previewImage, title: link.previewTitle };
+    const page = own.title && own.description && own.image ? null : await fetchPage(destination);
     const preview = mergePreview(own, page ? readPreview(page.html, page.url) : null);
     // The preview names the Organization the Link is under, as the site it is on.
     const { name } = await store.getOrganization();
-    return renderPreviewPage({ linkUrl, preview, siteName: name, target: link.target });
+    return renderPreviewPage({ linkUrl, preview, siteName: name, target: destination });
   };
 
   /**
@@ -167,23 +185,39 @@ const createApp = (deps: AppDeps) => {
    * decides, no preview is built from a page that may be a trap, and nothing is counted. Not while
    * the Safety Check is off, and not for a Target a System Administrator exempted (ADR-0010):
    * `domain/safety.ts::warnsVisitors`, read from the row as the store answers it.
+   *
+   * With it, where the visitor goes: the Target, or - for a Link with Path Forwarding - the Target
+   * with the Trailing Path and the query put on (ADR-0013). A Trailing Path on a Link without it,
+   * or one that would climb above the Target's path, is an unknown address.
    */
-  const reachOpenable = async (c: Context): Promise<{ link: OpenableLink; code: string } | Response> => {
+  const reachOpenable = async (
+    c: Context
+  ): Promise<{ link: OpenableLink; code: string; destination: string; forwarded: boolean } | Response> => {
     const code = normalizeCode(c.req.param("code") ?? "");
     // Asked before the database: a malformed or system path can never be a Link.
     if (!isWellFormedCode(code) || SYSTEM_RESERVED_CODES.has(code)) {
       return notice(c, "unknown", 404);
     }
+    const trailing = trailingPathOf(c.req.url);
     const link = await store.findLinkByCode(code);
+    if (link && trailing && !link.pathForwarding) {
+      return notice(c, "unknown", 404);
+    }
     const closed = closedAs(link, now());
     if (!link || closed) {
       return notice(c, closed?.kind ?? "unknown", closed?.status ?? 404);
+    }
+    const destination = link.pathForwarding
+      ? forwardedTarget(link.target, trailing, new URL(c.req.url).search)
+      : link.target;
+    if (!destination) {
+      return notice(c, "unknown", 404);
     }
     c.header("Cache-Control", "no-store");
     if (link.unsafe && !link.exempt && (await activeSafetyCheck(store, deps.checkSafety))) {
       return notice(c, "unsafe", 200, link.target);
     }
-    return { code, link };
+    return { code, destination, forwarded: trailing !== "", link };
   };
 
   /**
@@ -193,7 +227,7 @@ const createApp = (deps: AppDeps) => {
    * after it has been changed. A permanent type still tells search engines and some apps the
    * address has moved for good; that is the Unit's choice to make (ADR-0009).
    */
-  const sendOn = (c: Context, link: OpenableLink, status: RedirectType | 303) => {
+  const sendOn = (c: Context, link: OpenableLink, destination: string, status: RedirectType | 303) => {
     if (!isMachineAgent(c.req.header("user-agent"))) {
       // A failed count must never cost the visitor their redirect.
       const at = now();
@@ -213,16 +247,17 @@ const createApp = (deps: AppDeps) => {
         );
       }
     }
-    return c.redirect(link.target, status);
+    return c.redirect(destination, status);
   };
 
-  // Opening a Link. Everything else in the system exists to make this one route worth trusting.
-  app.get("/:code", async (c) => {
+  // Opening a Link - with a Trailing Path too, which only a Link with Path Forwarding takes.
+  // Everything else in the system exists to make this one route worth trusting.
+  app.get("/:code/*", async (c) => {
     const reach = await reachOpenable(c);
     if (reach instanceof Response) {
       return reach;
     }
-    const { link, code } = reach;
+    const { link, code, destination, forwarded } = reach;
     // A Link with a password says nothing of its Target - to a person or to a preview fetcher.
     if (link.passwordHash) {
       const here = await site(c);
@@ -231,22 +266,24 @@ const createApp = (deps: AppDeps) => {
     // A chat app or social site building a preview gets the tags, not a redirect: not every one
     // follows a redirect to read the Target's. It is never counted as a Visit.
     if (isPreviewFetcher(c.req.header("user-agent"))) {
-      return c.html(await previewPageOf(link, `${new URL(c.req.url).origin}/${code}`));
+      const { origin, pathname } = new URL(c.req.url);
+      const linkUrl = forwarded ? `${origin}${pathname}` : `${origin}/${code}`;
+      return c.html(await previewPageOf(link, linkUrl, destination, forwarded));
     }
-    return sendOn(c, link, link.redirectType);
+    return sendOn(c, link, destination, link.redirectType);
   });
 
   /** The password page's form. Right, it sends the visitor on; wrong, it asks again. */
-  app.post("/:code", async (c) => {
+  app.post("/:code/*", async (c) => {
     const reach = await reachOpenable(c);
     if (reach instanceof Response) {
       return reach;
     }
-    const { link } = reach;
+    const { link, destination } = reach;
     // After a form, always 303: a 307 or 308 would have the browser post the password on to the
     // Target.
     if (!link.passwordHash) {
-      return sendOn(c, link, 303);
+      return sendOn(c, link, destination, 303);
     }
     const here = await site(c);
     const minute = Math.floor(now().getTime() / MINUTE_MS);
@@ -265,7 +302,7 @@ const createApp = (deps: AppDeps) => {
         401
       );
     }
-    return sendOn(c, link, 303);
+    return sendOn(c, link, destination, 303);
   });
 
   app.notFound((c) => notice(c, "unknown", 404));

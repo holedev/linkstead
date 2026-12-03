@@ -12,6 +12,7 @@ import {
   Modal
 } from "@/components/app";
 import { cn } from "@/lib/utils";
+import { forwardedTarget } from "../../domain/forwarding";
 import { isPermanent, REDIRECT_TYPES, type RedirectType } from "../../domain/redirect";
 import { checkTarget } from "../../domain/target";
 import { dayIn } from "../../domain/time-zone";
@@ -79,6 +80,8 @@ const entryKey = (entry: HistoryEntry): string => {
       return `${entry.at}-target-${entry.newTarget}`;
     case "redirect":
       return `${entry.at}-redirect-${entry.newType}`;
+    case "forwarding":
+      return `${entry.at}-forwarding-${entry.enabled}`;
     case "unit":
       return `${entry.at}-unit-${entry.newUnitName}`;
     case "status":
@@ -108,6 +111,9 @@ const EntryText = ({ entry }: { entry: HistoryEntry }) => {
         <span className='font-medium'>{t.redirectNames[entry.newType]}</span>
       </p>
     );
+  }
+  if (entry.kind === "forwarding") {
+    return <p>{t.entryForwarding(entry.enabled)}</p>;
   }
   if (entry.kind === "unit") {
     return (
@@ -297,6 +303,120 @@ const RedirectSelect = ({ value, onChange }: { value: RedirectType; onChange: (t
     )}
   </Field>
 );
+
+const SCHEME = /^https?:\/\//;
+
+/** The host of a Target at the root of its site, where Path Forwarding opens every page there. */
+const rootHostOf = (target: string): string | null => {
+  try {
+    const url = new URL(target);
+    return url.pathname === "/" ? url.host : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Where `/x` after the Link would lead, or null while the Target typed is not an address yet. */
+const forwardingExample = (target: string): string | null => {
+  try {
+    return forwardedTarget(target, "/x", "");
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The choice of Path Forwarding (ADR-0013), with an example while it is on, and a warning when the
+ * Target is a whole site.
+ */
+const ForwardingCheckbox = ({
+  checked,
+  onChange,
+  linkUrl,
+  target
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  /** The Link's address, without the scheme where it is shown. */
+  linkUrl: string;
+  target: string;
+}) => {
+  const example = checked ? forwardingExample(target) : null;
+  const root = checked ? rootHostOf(target) : null;
+  return (
+    <div className='grid gap-2'>
+      <label className='flex items-start gap-2 rounded-lg border p-3 text-sm'>
+        <input
+          checked={checked}
+          className='mt-1'
+          onChange={(event) => onChange(event.target.checked)}
+          type='checkbox'
+        />
+        <span className='grid min-w-0 gap-1'>
+          <span className='font-medium'>{t.forwarding}</span>
+          <span className='text-muted-foreground'>{t.forwardingHint}</span>
+          {example && (
+            <span className='break-all text-xs'>
+              {t.forwardingExample}: <span className='font-mono'>{linkUrl}/x</span> →{" "}
+              <span className='font-mono'>{example}</span>
+            </span>
+          )}
+        </span>
+      </label>
+      {root && <p className='rounded-md bg-amber-50 px-3 py-2 text-amber-900 text-sm'>{t.forwardingRoot(root)}</p>}
+    </div>
+  );
+};
+
+/**
+ * Switches Path Forwarding. Mounted when its panel opens, so it starts from the Link as it is now.
+ * No confirmation beyond saving: the history says who switched it, and it can be switched back.
+ */
+const ForwardingForm = ({
+  link,
+  onChanged,
+  onDone
+}: {
+  link: Link;
+  onChanged: (link: Link) => void;
+  onDone: () => void;
+}) => {
+  const [enabled, setEnabled] = useState(link.pathForwarding);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      onChanged(await api.setLinkForwarding(link.code, enabled));
+      onDone();
+    } catch (failure) {
+      setError(messageOf(failure));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className='space-y-4' onSubmit={save}>
+      <ForwardingCheckbox
+        checked={enabled}
+        linkUrl={link.url.replace(SCHEME, "")}
+        onChange={setEnabled}
+        target={link.target}
+      />
+      <p className='text-muted-foreground text-sm'>{t.loggedWithEmail}</p>
+      <ErrorText>{error}</ErrorText>
+      <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
+        <Button onClick={onDone}>{common.cancel}</Button>
+        <Button disabled={busy || enabled === link.pathForwarding} type='submit' variant='primary'>
+          {busy ? common.saving : common.save}
+        </Button>
+      </div>
+    </form>
+  );
+};
 
 /**
  * Changes the Redirect Type. Mounted when its panel opens, so it starts from the Link as it is now.
@@ -798,6 +918,8 @@ export {
   DeleteLinkDialog,
   DetailsForm,
   DisableLinkDialog,
+  ForwardingCheckbox,
+  ForwardingForm,
   GroupBadge,
   GroupForm,
   HistoryList,

@@ -42,6 +42,7 @@ const TABLES = [
   "daily_visits",
   "target_changes",
   "redirect_changes",
+  "forwarding_changes",
   "unit_changes",
   "api_key_usage",
   "status_changes",

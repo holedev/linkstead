@@ -358,6 +358,10 @@ const vi: Messages = {
     editDetails: "Sửa tên, ghi chú",
     editPreview: "Sửa phần xem trước",
     expiry: "Hạn dùng",
+    forwardingLead: (on) =>
+      on
+        ? "Đang bật: phần đứng sau mã link được chuyển tiếp sang đích. Mọi lần bật, tắt được ghi vào lịch sử."
+        : "Đang tắt: chỉ địa chỉ của chính link mở được.",
     group: "Nhóm",
     groupLead: "Chỉ để sắp xếp trong đơn vị. Địa chỉ link và QR không đổi.",
     history: "Lịch sử thay đổi",
@@ -375,6 +379,7 @@ const vi: Messages = {
     qrCarries: "QR mang link, không mang đích.",
     redirectLead: (name) => `${name}. Cách link đưa người mở tới đích; mọi thay đổi được ghi vào lịch sử.`,
     setAccess: "Đặt mật khẩu, hạn dùng",
+    setForwarding: "Đổi chuyển tiếp phần đuôi",
     setRedirect: "Đổi kiểu chuyển hướng",
     tabHistory: "Lịch sử",
     tabOverview: "Tổng quan",
@@ -385,6 +390,7 @@ const vi: Messages = {
     targetLead: "Nơi người mở link được chuyển tới. Đổi được bất cứ lúc nào, kể cả sau khi đã in.",
     taskAccess: "Mật khẩu và hạn dùng",
     taskDetails: "Sửa tên, ghi chú",
+    taskForwarding: "Chuyển tiếp phần đuôi",
     taskGroup: "Chuyển nhóm",
     taskPreview: "Xem trước khi chia sẻ",
     taskRedirect: "Kiểu chuyển hướng",
@@ -427,6 +433,7 @@ const vi: Messages = {
     disableVisitors: (url) =>
       `Người mở ${url} - kể cả từ QR đã in - sẽ thấy trang thông báo link đã bị tắt thay vì được chuyển tới đích. Mã link vẫn được giữ, không cấp cho link khác.`,
     entryDeleted: "Xóa link",
+    entryForwarding: (on) => (on ? "Bật chuyển tiếp phần đuôi" : "Tắt chuyển tiếp phần đuôi"),
     entryMovedFrom: "Chuyển link từ",
     entryRedirectFrom: "Đổi kiểu chuyển hướng từ",
     entryRestored: (unit) => `Khôi phục link đã xóa về ${unit}, ở trạng thái tắt`,
@@ -444,6 +451,12 @@ const vi: Messages = {
       "Quản trị hệ thống đã miễn trừ kiểm tra an toàn cho đích này: người mở được chuyển đi mà không gặp cảnh báo. Miễn trừ hết hiệu lực nếu đích thay đổi.",
     expiredNotice: (at) =>
       `Link đã hết hạn lúc ${at}; người mở đang thấy trang báo hết hạn. Đặt hạn mới trong "Mật khẩu và hạn dùng" để mở lại.`,
+    forwarding: "Chuyển tiếp phần đuôi",
+    forwardingExample: "Ví dụ",
+    forwardingHint:
+      "Chuyển tiếp phần đứng sau mã link, cùng query của người mở, sang đích. Khi tắt, địa chỉ như vậy hiện trang báo không có link.",
+    forwardingRoot: (host) =>
+      `Đích là toàn bộ ${host}: ai cũng tạo được địa chỉ dưới tên miền của bạn dẫn tới bất kỳ trang nào trên đó.`,
     group: "Nhóm",
     loggedWithEmail: "Thay đổi được ghi vào lịch sử của link cùng email của bạn.",
     name: "Tên link",
@@ -754,6 +767,7 @@ const vi: Messages = {
     "bad-brand-color": "Hãy chọn màu đủ đậm để chữ trắng trên nó vẫn đọc rõ.",
     "bad-email-domains": "Có một tên miền email không hợp lệ, ví dụ đúng: example.org.",
     "bad-exemption": "Không đọc được yêu cầu miễn trừ. Hãy tải lại trang và thử lại.",
+    "bad-forwarding": "Chuyển tiếp phần đuôi chỉ bật hoặc tắt. Hãy tải lại trang và thử lại.",
     "bad-language": "Ngôn ngữ này chưa có.",
     "bad-name": "Hãy nhập tên (tối đa 200 ký tự).",
     "bad-note": "Ghi chú quá dài (tối đa 1000 ký tự).",

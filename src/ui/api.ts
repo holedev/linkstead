@@ -42,11 +42,14 @@ type Link = {
   qrShape: QrShape;
   /** What it answers with when it sends visitors on (ADR-0009). */
   redirectType: RedirectType;
+  /** Whether a Trailing Path is carried on to the Target (ADR-0013). */
+  pathForwarding: boolean;
 };
 type Author = { kind: "account"; email: string } | { kind: "key"; name: string } | null;
 type HistoryEntry = { at: string; by: Author } & (
   | { kind: "target"; oldTarget: string; newTarget: string }
   | { kind: "redirect"; oldType: RedirectType; newType: RedirectType }
+  | { kind: "forwarding"; enabled: boolean }
   | { kind: "unit"; oldUnitName: string; newUnitName: string }
   | { kind: "status"; enabled: boolean; bySystem: boolean }
   | { kind: "safety"; change: SafetyChange; target: string }
@@ -97,6 +100,8 @@ type NewLinkInput = {
   groupId?: number | null;
   /** 302 when left out. */
   redirectType?: RedirectType;
+  /** Off when left out (ADR-0013). */
+  pathForwarding?: boolean;
   /** Keeps a Target the Safety Check lists: the Link warns its visitors until it is exempted. */
   saveUnsafe?: boolean;
 };
@@ -331,6 +336,8 @@ const api = {
    */
   setLinkAccess: (code: string, access: { password?: string | null; expiresAt?: string | null }) =>
     call<Link>("PUT", `/api/links/${code}/access`, access),
+  setLinkForwarding: (code: string, enabled: boolean) =>
+    call<Link>("PUT", `/api/links/${code}/forwarding`, { enabled }),
   setLinkGroup: (code: string, groupId: number | null) => call<Link>("PUT", `/api/links/${code}/group`, { groupId }),
   setLinkLogoChoice: (code: string, choice: "inherit" | "none") =>
     call<{ logoChoice: LogoChoice; logoScale: number }>("PUT", `/api/links/${code}/qr-logo`, { choice }),

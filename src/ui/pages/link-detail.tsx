@@ -7,6 +7,7 @@ import {
   DownloadIcon,
   ExternalLinkIcon,
   FolderInputIcon,
+  ForwardIcon,
   LockIcon,
   PencilIcon,
   PowerIcon,
@@ -30,6 +31,7 @@ import {
   DeleteLinkDialog,
   DetailsForm,
   DisableLinkDialog,
+  ForwardingForm,
   GroupForm,
   HistoryPanel,
   LinkNotices,
@@ -62,10 +64,21 @@ const isTab = (value: string | null): value is Tab => value !== null && value in
 const ORDER: Tab[] = ["overview", "qr", "visits", "history", "settings"];
 
 /** The forms that open over the page. `?task=target` in the address opens "Change Target" straight away. */
-type Task = "target" | "details" | "group" | "access" | "redirect" | "preview" | "disable" | "delete" | null;
+type Task =
+  | "target"
+  | "details"
+  | "group"
+  | "access"
+  | "redirect"
+  | "forwarding"
+  | "preview"
+  | "disable"
+  | "delete"
+  | null;
 const TASK_TITLE = {
   access: t.taskAccess,
   details: t.taskDetails,
+  forwarding: t.taskForwarding,
   group: t.taskGroup,
   preview: t.taskPreview,
   redirect: t.taskRedirect,
@@ -289,6 +302,16 @@ const Settings = ({
       />
       <Section
         action={
+          <Button onClick={() => onTask("forwarding")}>
+            <ForwardIcon />
+            {t.setForwarding}
+          </Button>
+        }
+        lead={t.forwardingLead(link.pathForwarding)}
+        title={t.taskForwarding}
+      />
+      <Section
+        action={
           <Button onClick={() => onTask("preview")}>
             <Share2Icon />
             {t.editPreview}
@@ -490,6 +513,7 @@ const LinkDetailPage = () => {
         {task === "details" && <DetailsForm link={link} onChanged={changed} onDone={close} />}
         {task === "access" && <AccessForm link={link} onChanged={changed} onDone={close} />}
         {task === "redirect" && <RedirectForm link={link} onChanged={changed} onDone={close} />}
+        {task === "forwarding" && <ForwardingForm link={link} onChanged={changed} onDone={close} />}
         {task === "group" && (
           <GroupForm
             groups={groupsLoaded.data ?? []}

@@ -61,6 +61,12 @@ Each is a rule, not a default.
   sending people to the old Target. An unknown Link Code, a Disabled Link, a Deleted Link and
   an Expired Link show a notice page; none falls back to a home page. A Link with a password shows
   a page asking for it, which names nothing of the Target.
+- A Link may have Path Forwarding, off unless its Unit switched it on (ADR-0013): `/gh/x` then
+  reaches the Target with `/x` put into its path and the visitor's query after the Target's own
+  (`domain/forwarding.ts`). Without it, a Trailing Path is an unknown address. A Trailing Path never
+  reaches above the Target's path: a `.` or `..` segment, or an encoded `/` or `\`, is an unknown
+  address. It is never stored - the Visit is the Link's - and the Safety Check looks at the Target
+  alone. An API Key chooses it on `POST /api/links` only; every switch is in the Link's history.
 
 **QR**
 
@@ -148,7 +154,7 @@ by `Authorization: Bearer <API Key>`; a route says which of the two it accepts.
 
 | Route | Who | Does |
 | --- | --- | --- |
-| `GET /:code` | anyone | opens a Link, counting it by day, country and referring site; or shows a notice page naming the address opened (`worker/notice.tsx`) - a warning with the Target for a Link whose Target is listed unsafe; a preview fetcher (Zalo, Facebook...) gets a page of Open Graph tags instead of the redirect (`domain/preview.ts`) |
+| `GET /:code`, `GET /:code/*` | anyone | opens a Link (with a Trailing Path only under Path Forwarding, ADR-0013), counting it by day, country and referring site; or shows a notice page naming the address opened (`worker/notice.tsx`) - a warning with the Target for a Link whose Target is listed unsafe; a preview fetcher (Zalo, Facebook...) gets a page of Open Graph tags instead of the redirect (`domain/preview.ts`) |
 | `GET /` | anyone | what these links are, and the way in to `/app` (`worker/landing.tsx`); a notice page links here but never falls back to it |
 | `GET /robots.txt` | anyone | keeps crawlers out of `/app` and `/api` |
 | `GET /app/*` | anyone | the UI |
@@ -161,13 +167,14 @@ by `Authorization: Bearer <API Key>`; a route says which of the two it accepts.
 | `PUT /api/links/:code/target` | a Member, or an API Key | changes the Target, logged |
 | `POST /api/links/:code/disable`, `.../enable` | a Member, an API Key, or a System Administrator | switches a Link off and on, logged |
 | `PUT /api/links/:code/redirect` | a Member | changes the Redirect Type (301, 302, 307, 308; ADR-0009), logged; an API Key only chooses it on `POST /api/links` |
+| `PUT /api/links/:code/forwarding` | a Member | `{"enabled"}`: switches Path Forwarding (ADR-0013), logged; an API Key only chooses it on `POST /api/links` |
 | `GET /api/links/:code` | a Member | one Link, for its page in the UI; never an API Key |
 | `GET /api/links/:code/visits`, `GET /api/links/:code/qr` | a Member, or an API Key | Visits per day, country, referring site, device and browser; the QR as SVG, `?style=` one of the fixed looks in `domain/qr-style.ts` |
 | `GET /api/links/:code/visits/hours`, `GET /api/units/:unitId/visits/hours?days=` | a Member | Visits by hour of day over 7, 30 or 90 days, from Analytics Engine; `404 hourly-unavailable` without it |
-| `GET /api/links/:code/history` | a Member | every change of Target, Redirect Type, state and Unit |
+| `GET /api/links/:code/history` | a Member | every change of Target, Redirect Type, Path Forwarding, state and Unit |
 | `POST /api/links/:code/archive`, `.../unarchive` | a Member | puts a Link away from the list, or back; it keeps opening |
 | `PUT /api/links/:code/access`, `PUT /api/links/:code/qr-shape` | a Member | the Link's password and expiry (ADR-0006); how its QR is drawn |
-| `POST /:code` | anyone | the password page's form: right, a 303 to the Target; 10 wrong in a minute, 429 |
+| `POST /:code`, `POST /:code/*` | anyone | the password page's form: right, a 303 to the Target; 10 wrong in a minute, 429 |
 | `DELETE /api/links/:code` | Unit Manager, or a System Administrator | deletes a Link, with `{"confirmCode"}` the Link Code typed back; the code stays taken (ADR-0004) |
 | `GET /api/units/:unitId/visits?days=` | a Member | the Unit's Visits at a glance: per day, most opened Links, countries, referring sites, devices, browsers |
 | `PUT /api/links/:code/details`, `PUT /api/links/:code/qr-logo` | a Member | rewords Link Name and note; the Link's logo choice |

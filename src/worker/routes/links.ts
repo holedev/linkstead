@@ -68,6 +68,8 @@ const present = (link: LinkRecord, { origin, checking }: LinkView) => ({
   logoScale: link.logoScale,
   name: link.name,
   note: link.note,
+  /** Whether a Trailing Path, and the visitor's query, are carried on to the Target (ADR-0013). */
+  pathForwarding: link.pathForwarding,
   preview: { description: link.previewDescription, image: link.previewImage, title: link.previewTitle },
   qrShape: link.qrShape,
   /** What it answers with when it sends visitors on: 301, 302, 307 or 308 (ADR-0009). */
@@ -191,6 +193,11 @@ const readFields = (
   if (redirectType !== undefined && !isRedirectType(redirectType)) {
     return { error: "bad-redirect" };
   }
+  // Left out, the Link does not forward a Trailing Path (ADR-0013).
+  const pathForwarding = body?.pathForwarding;
+  if (pathForwarding !== undefined && typeof pathForwarding !== "boolean") {
+    return { error: "bad-forwarding" };
+  }
   return {
     createdByAccountId: creator.accountId,
     createdByApiKeyId: creator.apiKeyId,
@@ -198,7 +205,8 @@ const readFields = (
     note,
     target,
     unitId: creator.unitId,
-    ...(redirectType === undefined ? {} : { redirectType })
+    ...(redirectType === undefined ? {} : { redirectType }),
+    ...(pathForwarding === undefined ? {} : { pathForwarding })
   };
 };
 
@@ -412,6 +420,25 @@ const registerLinkRoutes = (
     // The same type again changes nothing and records nothing.
     await store.setLinkRedirect({ at: now(), by, linkId: link.id, type: redirectType });
     return c.json(present({ ...link, redirectType }, await view(c)));
+  });
+
+  /**
+   * Switches the Link's Path Forwarding, and records who did (ADR-0013). People only, as with the
+   * Redirect Type: an API Key chooses it when it creates a Link, and that is all.
+   */
+  app.put("/api/links/:code/forwarding", async (c) => {
+    const reach = await reachLink(c, store, { peopleOnly: true });
+    if (reach instanceof Response) {
+      return reach;
+    }
+    const { link, by } = reach;
+    const enabled = (await readJson(c))?.enabled;
+    if (typeof enabled !== "boolean") {
+      return c.json({ error: "bad-forwarding" }, 422);
+    }
+    // The same state again changes nothing and records nothing.
+    await store.setLinkForwarding({ at: now(), by, enabled, linkId: link.id });
+    return c.json(present({ ...link, pathForwarding: enabled }, await view(c)));
   });
 
   /** Sorts the Link into one of its Unit's Group, or into none with `groupId: null`. */

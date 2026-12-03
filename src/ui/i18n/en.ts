@@ -364,6 +364,10 @@ const en = {
     editDetails: "Edit name, note",
     editPreview: "Edit the preview",
     expiry: "Expiry",
+    forwardingLead: (on: boolean): string =>
+      on
+        ? "On: whatever follows the Link Code is carried on to the Target. Every switch is recorded in its history."
+        : "Off: only the Link's own address opens.",
     group: "Group",
     groupLead: "Only for sorting within the Unit. The Link's address and QR do not change.",
     history: "History of changes",
@@ -382,6 +386,7 @@ const en = {
     redirectLead: (name: string) =>
       `${name}. How the Link sends visitors on to the Target; every change is recorded in its history.`,
     setAccess: "Set password, expiry",
+    setForwarding: "Change Path Forwarding",
     setRedirect: "Change the Redirect Type",
     tabHistory: "History",
     tabOverview: "Overview",
@@ -392,6 +397,7 @@ const en = {
     targetLead: "Where visitors are sent. It can change at any time, even after printing.",
     taskAccess: "Password and expiry",
     taskDetails: "Edit name, note",
+    taskForwarding: "Path Forwarding",
     taskGroup: "Move to a Group",
     taskPreview: "Preview when shared",
     taskRedirect: "Redirect Type",
@@ -435,6 +441,7 @@ const en = {
     disableVisitors: (url: string) =>
       `Whoever opens ${url} - including from printed QR codes - will see a notice that the link is switched off instead of being sent to the Target. The Link Code stays taken and is never given to another Link.`,
     entryDeleted: "Deleted the Link",
+    entryForwarding: (on: boolean): string => (on ? "Switched Path Forwarding on" : "Switched Path Forwarding off"),
     entryMovedFrom: "Moved the Link from",
     entryRedirectFrom: "Changed the Redirect Type from",
     entryRestored: (unit: string) => `Restored the deleted Link to ${unit}, switched off`,
@@ -452,6 +459,12 @@ const en = {
       "A System Administrator exempted this Target from the Safety Check: visitors are sent on without the warning. The exemption ends if the Target changes.",
     expiredNotice: (at: string) =>
       `The Link expired at ${at}; visitors see the expired page. Set a new date under "Password and expiry" to open it again.`,
+    forwarding: "Path Forwarding",
+    forwardingExample: "For example",
+    forwardingHint:
+      "Carries whatever follows the Link Code, and the visitor's query, on to the Target. Off, such an address shows the notice for an unknown link.",
+    forwardingRoot: (host: string) =>
+      `The Target is the whole of ${host}: anyone can make an address under your domain that leads to any page there.`,
     group: "Group",
     loggedWithEmail: "The change is recorded in the Link's history with your email.",
     name: "Link Name",
@@ -770,6 +783,7 @@ const en = {
     "bad-brand-color": "Choose a colour dark enough for white text on it.",
     "bad-email-domains": "One of the email domains is not a domain, such as example.org.",
     "bad-exemption": "The exemption could not be read. Please reload the page and try again.",
+    "bad-forwarding": "Path Forwarding is either on or off. Please reload the page and try again.",
     "bad-language": "This language is not available.",
     "bad-name": "Please enter a name (200 characters at most).",
     "bad-note": "The note is too long (1000 characters at most).",

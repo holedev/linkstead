@@ -41,7 +41,7 @@ import { useSession } from "../session";
 import { useLoaded } from "../use-loaded";
 import { BulkCreateDialog, ZipButtons } from "./bulk-create";
 import { FolderGrid, GroupNameForm } from "./groups";
-import { isListedRefusal, ListedTarget, RedirectSelect } from "./link-forms";
+import { ForwardingCheckbox, isListedRefusal, ListedTarget, RedirectSelect } from "./link-forms";
 import { LinkRow, LinkTableHeader } from "./link-row";
 
 const EMPTY = { code: "", name: "", note: "", target: "" };
@@ -69,6 +69,7 @@ const CreateLinkForm = ({
   const [form, setForm] = useState(EMPTY);
   const [groupId, setGroupId] = useState<number | null>(initialGroup);
   const [redirectType, setRedirectType] = useState<RedirectType>(DEFAULT_REDIRECT_TYPE);
+  const [pathForwarding, setPathForwarding] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<Link | null>(null);
@@ -83,11 +84,12 @@ const CreateLinkForm = ({
     setBusy(true);
     setError("");
     try {
-      const link = await api.createLink({ ...form, groupId, redirectType, saveUnsafe, unitId });
+      const link = await api.createLink({ ...form, groupId, pathForwarding, redirectType, saveUnsafe, unitId });
       setCreated(link);
       setForm(EMPTY);
       setListed(false);
       setRedirectType(DEFAULT_REDIRECT_TYPE);
+      setPathForwarding(false);
       onCreated(link);
     } catch (failure) {
       setListed(isListedRefusal(failure));
@@ -177,6 +179,12 @@ const CreateLinkForm = ({
         </Field>
       )}
       <RedirectSelect onChange={setRedirectType} value={redirectType} />
+      <ForwardingCheckbox
+        checked={pathForwarding}
+        linkUrl={`${window.location.host}/${form.code.trim().toLowerCase() || "…"}`}
+        onChange={setPathForwarding}
+        target={form.target}
+      />
       <Field label={t.note}>
         {(props) => <textarea {...props} maxLength={1000} onChange={set("note")} rows={2} value={form.note} />}
       </Field>

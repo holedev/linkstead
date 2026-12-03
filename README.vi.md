@@ -27,6 +27,9 @@ vào năm sau.
   được ghi vào lịch sử cùng người đổi.
 - **Kiểu chuyển hướng**: Mỗi link chuyển hướng bằng 302 (mặc định), 307, 301 hoặc 308. Không kiểu
   nào bị trình duyệt lưu lại, nên đổi đích luôn có tác dụng.
+- **Chuyển tiếp phần đuôi**: Link có thể chuyển tiếp phần đứng sau mã của nó: `gh` trỏ tới
+  `https://github.com/holedev` thì `/gh/x` dẫn tới `https://github.com/holedev/x`. Tắt trừ khi được bật
+  cho từng link, và không bao giờ vượt lên trên đường dẫn của đích.
 
 <br clear="right">
 
