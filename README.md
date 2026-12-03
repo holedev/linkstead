@@ -395,8 +395,9 @@ at **`https://<your-worker>/api/mcp`** (see `/app/api-docs` for a copyable snipp
 }
 ```
 
-It exposes the same six operations (`list_links`, `get_link`, `create_link`, `change_target`,
-`disable_link`, `enable_link`, `get_link_visits`, `get_link_qr`), scoped strictly to the key's unit
+It exposes the same six operations as eight tools - `list_links` and `get_link` both read the unit's
+links; then `create_link`, `change_target`, `disable_link`, `enable_link`, `get_link_visits` and
+`get_link_qr` - scoped strictly to the key's unit
 and logged under that key. Changing a destination through MCP requires `expectedTarget` so an
 assistant always reads the current destination first.
 

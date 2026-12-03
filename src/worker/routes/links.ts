@@ -345,20 +345,16 @@ const createLink = async (
 
 /**
  * Changes a Link's Target and records who did, returning a structured outcome shared by the REST
- * route and MCP. `expectedTarget` guards against overwriting a concurrent change; MCP requires it
- * so an agent always reads the current Target first (ADR-0014).
+ * route and MCP. `expectedTarget` guards against overwriting a concurrent change; MCP refuses a call
+ * without it, so an agent always reads the current Target first (ADR-0014).
  */
 const changeTargetOutcome = async (
   { store, checkSafety, now = () => new Date() }: CreateDeps,
   reach: Reach,
   url: URL,
-  body: Record<string, unknown> | null,
-  { requireExpected = false }: { requireExpected?: boolean } = {}
+  body: Record<string, unknown> | null
 ): Promise<OpResult<PresentedLink>> => {
   const { link, by } = reach;
-  if (requireExpected && !text(body?.expectedTarget)) {
-    return { body: { error: "bad-target", problem: "expected-target-required" }, ok: false, status: 422 };
-  }
   const target = text(body?.target);
   const problem = checkTarget(target, [url.hostname]) || (target === link.target ? "unchanged" : null);
   if (problem) {
@@ -470,8 +466,8 @@ const registerLinkRoutes = (
   });
 
   /**
-   * One Link, for its page in the UI. A person only: the API Key lists a Unit's Links and that
-   * is all it reads (AGENTS.md), so this adds nothing a leaked key could use.
+   * One Link, for its page in the UI. A person only: the API Key reads a Unit's Links through the
+   * list (and MCP's `get_link`, the same fields - ADR-0014), so this adds nothing a leaked key could use.
    */
   app.get("/api/links/:code", async (c) => {
     const reach = await reachLink(c, store, { peopleOnly: true });

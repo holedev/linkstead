@@ -457,13 +457,7 @@ const handleChangeTarget: ToolHandler = async ({ actor, deps, url }, args) => {
   if (!reach.ok) {
     return okDispatch(toolError(reach.body));
   }
-  const outcome = await changeTargetOutcome(
-    deps,
-    reach.value,
-    url,
-    { expectedTarget, resetPreview, target },
-    { requireExpected: true }
-  );
+  const outcome = await changeTargetOutcome(deps, reach.value, url, { expectedTarget, resetPreview, target });
   return okDispatch(outcome.ok ? toolSuccess(outcome.value) : toolError(outcome.body));
 };
 
