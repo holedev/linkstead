@@ -157,7 +157,7 @@ const TopLinks = ({ links }: { links: UnitVisits["topLinks"] }) => {
             <span className='w-5 shrink-0 text-muted-foreground tabular-nums'>{index + 1}.</span>
             <RouterLink
               className='min-w-0 flex-1 truncate underline-offset-4 hover:underline'
-              to={`/?q=${encodeURIComponent(link.code)}`}
+              to={`/links/${encodeURIComponent(link.code)}`}
             >
               {link.name} <span className='font-mono text-muted-foreground text-xs'>/{link.code}</span>
             </RouterLink>

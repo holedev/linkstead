@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router";
 import { text } from "./i18n";
 import { Layout } from "./layout";
 import { ApiDocsPage } from "./pages/api-docs";
@@ -35,6 +35,22 @@ const MovedUnit = () => {
   return <Navigate replace to={`/${setupSearch("units", Number.isInteger(unitId) ? unitId : undefined)}`} />;
 };
 
+/** What the Links list reads from the address. Old bookmarks of the list at `/` carry them. */
+const LIST_PARAMS = ["q", "status", "group", "sort"];
+
+/**
+ * The first screen after signing in: the Unit's Visits. The Links list was here before, so an
+ * address of the list - one with its search or filter - goes on to where it lives now.
+ */
+const Home = () => {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  return LIST_PARAMS.some((name) => params.has(name)) ? <Navigate replace to={`/links${search}`} /> : <StatsPage />;
+};
+
+/** The Visits were at `/stats` before they became the first screen. */
+const MovedStats = () => <Navigate replace to={`/${useLocation().search}`} />;
+
 /** Everything behind sign-in. While the first answer is on its way it shows nothing, not the login form. */
 const SignedIn = () => {
   const { me } = useSession();
@@ -60,9 +76,10 @@ const renderApp = () => {
             {/* Open to anyone: a developer holding an API Key may have no account. */}
             <Route element={<ApiDocsPage />} path='/api-docs' />
             <Route element={<SignedIn />}>
-              <Route element={<LinksPage />} index />
+              <Route element={<Home />} index />
+              <Route element={<LinksPage />} path='/links' />
               <Route element={<LinkDetailPage />} path='/links/:code' />
-              <Route element={<StatsPage />} path='/stats' />
+              <Route element={<MovedStats />} path='/stats' />
               <Route element={<MembersPage />} path='/members' />
               <Route element={<KeysPage />} path='/keys' />
               <Route element={<LogoPage />} path='/logo' />

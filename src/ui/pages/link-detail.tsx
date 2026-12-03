@@ -398,7 +398,7 @@ const LinkDetailPage = () => {
       <div className='space-y-4'>
         <RouterLink
           className='inline-flex items-center gap-1.5 text-muted-foreground text-sm hover:text-primary'
-          to='/'
+          to='/links'
         >
           <ArrowLeftIcon className='size-4' />
           {text().nav.links}
@@ -423,7 +423,10 @@ const LinkDetailPage = () => {
 
   return (
     <div className='space-y-4'>
-      <RouterLink className='inline-flex items-center gap-1.5 text-muted-foreground text-sm hover:text-primary' to='/'>
+      <RouterLink
+        className='inline-flex items-center gap-1.5 text-muted-foreground text-sm hover:text-primary'
+        to='/links'
+      >
         <ArrowLeftIcon className='size-4' />
         {text().nav.links}
       </RouterLink>
@@ -529,7 +532,7 @@ const LinkDetailPage = () => {
       </Modal>
 
       {task === "delete" && (
-        <DeleteLinkDialog link={link} onClose={close} onDeleted={() => navigate("/", { replace: true })} open />
+        <DeleteLinkDialog link={link} onClose={close} onDeleted={() => navigate("/links", { replace: true })} open />
       )}
 
       <DisableLinkDialog

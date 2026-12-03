@@ -241,7 +241,9 @@ The API's `passwordKey` is that value, never the password.
   `components/app-sidebar.tsx` the sidebar with the Unit switcher. What only a System
   Administrator does is in one dialog over any screen, opened from the account menu and kept in
   the address as `?setup=<section>` (`pages/system-setup.tsx`, `pages/setup-address.ts`); the old
-  `/admin/...` addresses redirect into it. A Link has its own page
+  `/admin/...` addresses redirect into it. The first screen after signing in is the Unit's Visits
+  (`pages/stats.tsx`, at `/app/`); the Links list is at `/app/links`, and the old `/app/stats` and
+  `/app/?q=...` addresses redirect there. A Link has its own page
   (`pages/link-detail.tsx`); the list and that page share `pages/link-forms.tsx`. `@/` is
   `src/ui/`. `api.ts` is the one place it talks to the server, and `messages.ts` the one place a
   server reason becomes a sentence. It has its own `tsconfig.json` because it is browser code and

@@ -46,8 +46,8 @@ const t = text().nav;
 
 /** What a Member works on. The last three are a Unit Manager's. */
 const UNIT_NAV: NavItem[] = [
-  { icon: Link2Icon, label: t.links, to: "/" },
-  { icon: ChartNoAxesColumnIcon, label: t.visits, to: "/stats" }
+  { icon: ChartNoAxesColumnIcon, label: t.visits, to: "/" },
+  { icon: Link2Icon, label: t.links, to: "/links" }
 ];
 const MANAGER_NAV: NavItem[] = [
   { icon: UsersIcon, label: t.members, lead: t.membersLead, to: "/members" },
@@ -59,8 +59,7 @@ const MANAGER_NAV: NavItem[] = [
 const ALL_NAV = [...UNIT_NAV, ...MANAGER_NAV];
 
 /** Whether a path is under a section. A Link's own page (`/links/:code`) is under "Link". */
-const isAt = (to: string, pathname: string): boolean =>
-  to === "/" ? pathname === "/" || pathname.startsWith("/links/") : pathname.startsWith(to);
+const isAt = (to: string, pathname: string): boolean => (to === "/" ? pathname === "/" : pathname.startsWith(to));
 
 const SPACES = /\s+/u;
 const ROLE_LABEL = { manager: t.manager, member: t.member };
@@ -156,7 +155,7 @@ const ACTIVE = cn(
 /** The Organization's mark at the top of the sidebar. Folded to icons, only its logo or letter shows. */
 const SidebarMark = () => (
   <NavLink
-    aria-label={t.backToLinks(organization().name)}
+    aria-label={t.backHome(organization().name)}
     className='flex h-12 items-center overflow-hidden rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0 [&_span.truncate]:group-data-[collapsible=icon]:hidden'
     to='/'
   >

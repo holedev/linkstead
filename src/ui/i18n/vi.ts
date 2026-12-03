@@ -638,7 +638,7 @@ const vi: Messages = {
     adminsLead: "Những người quản trị toàn hệ thống.",
     allLinks: "Link của mọi đơn vị",
     allLinksLead: "Tìm một link bằng mã link; tắt, bật hoặc chuyển nó sang đơn vị khác.",
-    backToLinks: (name) => `${name}. Về danh sách link`,
+    backHome: (name) => `${name}. Về trang đầu`,
     codes: "Mã dành riêng",
     codesLead: "Mã link không ai được lấy trước. Chỉ Quản trị hệ thống cấp ra.",
     currentUnit: (unit) => `Đơn vị đang chọn: ${unit}. Đổi đơn vị`,

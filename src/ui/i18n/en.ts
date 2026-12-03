@@ -651,7 +651,7 @@ const en = {
     adminsLead: "The people who administer the whole system.",
     allLinks: "Links of every Unit",
     allLinksLead: "Find a Link by its code; switch it off or on, or move it to another Unit.",
-    backToLinks: (name: string) => `${name}. Back to the Links`,
+    backHome: (name: string) => `${name}. Back to the first screen`,
     codes: "Reserved codes",
     codesLead: "Link Codes nobody may take by being first. Only a System Administrator hands them out.",
     currentUnit: (unit: string) => `Unit shown: ${unit}. Change Unit`,

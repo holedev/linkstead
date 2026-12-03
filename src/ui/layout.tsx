@@ -20,7 +20,7 @@ const Layout = () => {
   const scope = unit?.unitName;
   const screen = screenOf(pathname);
   // These draw their own title: it carries a Group, a Link or the screen's own controls.
-  const ownTitle = pathname === "/" || pathname === "/stats" || OWN_TITLE.test(pathname);
+  const ownTitle = pathname === "/" || pathname === "/links" || OWN_TITLE.test(pathname);
 
   return (
     <SidebarProvider>
