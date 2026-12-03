@@ -155,15 +155,25 @@ describe("a Link with an expiry", () => {
 });
 
 describe("a Link's QR shape", () => {
-  it("is kept with the Link, so every download is drawn the same way", async () => {
+  it("is dots for a new Link, and kept with the Link, so every download is drawn the same way", async () => {
     const admin = await withLink();
-    expect(await (await admin.get("/api/links/phan-bien/qr")).text()).toContain("crispEdges");
-
-    expect(await (await admin.put("/api/links/phan-bien/qr-shape", { shape: "dots" })).json()).toEqual({
-      qrShape: "dots"
-    });
-    expect(await (await admin.get("/api/links/phan-bien/qr")).text()).toContain('fill-rule="evenodd"');
     expect(await (await admin.get("/api/links?unitId=1")).json()).toMatchObject({ links: [{ qrShape: "dots" }] });
+    expect(await (await admin.get("/api/links/phan-bien/qr")).text()).toContain('fill-rule="evenodd"');
+
+    expect(await (await admin.put("/api/links/phan-bien/qr-shape", { shape: "square" })).json()).toEqual({
+      qrShape: "square"
+    });
+    expect(await (await admin.get("/api/links/phan-bien/qr")).text()).toContain("crispEdges");
+    expect(await (await admin.get("/api/links?unitId=1")).json()).toMatchObject({ links: [{ qrShape: "square" }] });
     expect((await admin.put("/api/links/phan-bien/qr-shape", { shape: "stars" })).status).toBe(422);
+  });
+
+  // A QR printed before dots were the default must download as it was printed.
+  it("stays square for a Link made before dots were the default", async () => {
+    const admin = await withLink();
+    await h.run(
+      "INSERT INTO links (code, name, target, unit_id) VALUES ('truoc-do', 'Trước đó', 'https://example.org/a', 1)"
+    );
+    expect(await (await admin.get("/api/links/truoc-do/qr")).text()).toContain("crispEdges");
   });
 });

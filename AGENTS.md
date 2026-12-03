@@ -82,7 +82,8 @@ Each is a rule, not a default.
 - Uploaded logos - for QR and for the UI - are PNG or JPEG. **Never SVG** - it can carry script and
   would be served back under the Organization's domain.
 - The server renders SVG, and the API returns only SVG. PNG is made in the browser from that SVG.
-- Modules are drawn `square` or as `dots` with rounded corner squares, kept per Link like its logo.
+- Modules are drawn as `dots` with rounded corner squares - a new Link's default - or `square`,
+  kept per Link like its logo; a Link made before keeps the `square` it was printed with.
   Only the outline changes, never where a module is, so both read the same.
 
 **People**

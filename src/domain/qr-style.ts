@@ -35,12 +35,13 @@ const isLogoScale = (value: unknown): value is number =>
  * How the modules are drawn: `square` as the standard draws them; `dots` as round dots, with the
  * three large corner squares rounded. Kept with each Link, like its logo, so a download later is
  * the same picture. Either reads the same: only the outline of a module changes, not where it is.
+ * A new Link starts with `dots`; one made before that keeps the `square` it was printed with.
  */
 const QR_SHAPES = ["square", "dots"] as const;
 
 type QrShape = (typeof QR_SHAPES)[number];
 
-const DEFAULT_QR_SHAPE: QrShape = "square";
+const DEFAULT_QR_SHAPE: QrShape = "dots";
 
 const isQrShape = (value: unknown): value is QrShape => QR_SHAPES.includes(value as QrShape);
 

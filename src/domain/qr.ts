@@ -1,15 +1,7 @@
 import qrcode from "qrcode-generator";
 import { toBase64 } from "./base64";
 import { logoTypeOf } from "./logo";
-import {
-  DEFAULT_QR_SHAPE,
-  DEFAULT_QR_STYLE,
-  isLogoScale,
-  MAX_LOGO_SCALE,
-  QR_STYLES,
-  type QrShape,
-  type QrStyle
-} from "./qr-style";
+import { DEFAULT_QR_STYLE, isLogoScale, MAX_LOGO_SCALE, QR_STYLES, type QrShape, type QrStyle } from "./qr-style";
 
 /**
  * The picture of a QR (CONTEXT.md). The caller passes the Link's address - never the Target - and
@@ -137,7 +129,8 @@ const renderQrSvg = (
   logoBytes: Uint8Array | null = null,
   style: QrStyle = DEFAULT_QR_STYLE,
   logoScale = MAX_LOGO_SCALE,
-  shape: QrShape = DEFAULT_QR_SHAPE
+  // As the standard draws it, unless asked: a Link always says its own shape.
+  shape: QrShape = "square"
 ): string => {
   const type = logoBytes ? logoTypeOf(logoBytes) : null;
   const logo = logoBytes && type ? { bytes: logoBytes, type } : null;

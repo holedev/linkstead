@@ -1,7 +1,14 @@
 import type { Hono } from "hono";
 import { checkLogo, MAX_LOGO_BYTES } from "../../domain/logo";
 import { renderQrSvg } from "../../domain/qr";
-import { DEFAULT_QR_STYLE, isLogoScale, isQrShape, isQrStyle } from "../../domain/qr-style";
+import {
+  DEFAULT_QR_SHAPE,
+  DEFAULT_QR_STYLE,
+  isLogoScale,
+  isQrShape,
+  isQrStyle,
+  MAX_LOGO_SCALE
+} from "../../domain/qr-style";
 import { newSecret } from "../../domain/secret";
 import type { AppContext, AppDeps, AppEnv } from "../context";
 import { readJson } from "../http";
@@ -189,7 +196,13 @@ const registerQrRoutes = (app: Hono<AppEnv>, { store, logos }: AppDeps) => {
     }
     return svg(
       c,
-      renderQrSvg(`${origin(c)}/${SAMPLE_CODE}`, await logoOfUnit(store, logos, managed.unitId)),
+      renderQrSvg(
+        `${origin(c)}/${SAMPLE_CODE}`,
+        await logoOfUnit(store, logos, managed.unitId),
+        DEFAULT_QR_STYLE,
+        MAX_LOGO_SCALE,
+        DEFAULT_QR_SHAPE
+      ),
       SAMPLE_FILE
     );
   });
@@ -238,7 +251,15 @@ const registerQrRoutes = (app: Hono<AppEnv>, { store, logos }: AppDeps) => {
     if (admin instanceof Response) {
       return admin;
     }
-    return svg(c, renderQrSvg(`${origin(c)}/${SAMPLE_CODE}`, await organizationLogo(logos)), SAMPLE_FILE);
+    // Drawn as a new Link's QR is, so the logo is judged on the picture people will print.
+    const sample = renderQrSvg(
+      `${origin(c)}/${SAMPLE_CODE}`,
+      await organizationLogo(logos),
+      DEFAULT_QR_STYLE,
+      MAX_LOGO_SCALE,
+      DEFAULT_QR_SHAPE
+    );
+    return svg(c, sample, SAMPLE_FILE);
   });
 
   app.put("/api/admin/qr-logo", async (c) => {

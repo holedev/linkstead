@@ -176,7 +176,11 @@ const links = sqliteTable(
     previewDescription: text("preview_description").notNull().default(""),
     previewImage: text("preview_image").notNull().default(""),
     previewTitle: text("preview_title").notNull().default(""),
-    /** How the QR's modules are drawn (`domain/qr-style.ts`), kept so every download looks the same. */
+    /**
+     * How the QR's modules are drawn (`domain/qr-style.ts`), kept so every download looks the same.
+     * A new Link is given `DEFAULT_QR_SHAPE` when created; the column's own default is for rows from
+     * before, all drawn square.
+     */
     qrShape: text("qr_shape", { enum: ["square", "dots"] })
       .notNull()
       .default("square"),

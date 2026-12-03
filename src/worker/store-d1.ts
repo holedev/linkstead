@@ -26,6 +26,7 @@ import {
 } from "../db/schema";
 import { INTEGRATION_JOBS, type IntegrationJob, type JobRun } from "../domain/integration";
 import { DEFAULT_SETTINGS, isLanguage } from "../domain/organization";
+import { DEFAULT_QR_SHAPE } from "../domain/qr-style";
 import type {
   AuthorName,
   HistoryEntry,
@@ -376,7 +377,8 @@ const createD1Store = (database: D1Database): Store => {
       // arriving together must not both succeed.
       const inserted = await db
         .insert(links)
-        .values(link)
+        // A new Link's QR is drawn with today's default; a row without a shape is one from before it.
+        .values({ qrShape: DEFAULT_QR_SHAPE, ...link })
         .onConflictDoNothing({ target: links.code })
         .returning(NEW_LINK_COLUMNS);
       return inserted[0] ? { ...inserted[0], visits: 0 } : null;

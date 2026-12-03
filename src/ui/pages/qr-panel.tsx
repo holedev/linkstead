@@ -105,8 +105,8 @@ const ShapeIcon = ({ shape }: { shape: QrShape }) => {
 };
 
 const SHAPES: { shape: QrShape; label: string; hint: string }[] = [
-  { hint: t.shapeSquareHint, label: t.shapeSquare, shape: "square" },
-  { hint: t.shapeDotsHint, label: t.shapeDots, shape: "dots" }
+  { hint: t.shapeDotsHint, label: t.shapeDots, shape: "dots" },
+  { hint: t.shapeSquareHint, label: t.shapeSquare, shape: "square" }
 ];
 
 /** One group of settings, framed and named. */
