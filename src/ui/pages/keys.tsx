@@ -106,6 +106,9 @@ const KeysPage = () => {
             <p className='text-sm'>
               {t.docsWith} <span className='break-all font-mono'>{window.location.origin}/app/api-docs</span>
             </p>
+            <p className='text-sm'>
+              {t.mcpWith} <span className='break-all font-mono'>{window.location.origin}/api/mcp</span>
+            </p>
           </div>
         )}
       </Card>

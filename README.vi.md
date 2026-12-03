@@ -50,8 +50,9 @@ vào năm sau.
 
 - **Đơn vị**: Link thuộc về đơn vị (phòng ban, tạp chí, văn phòng), nên vẫn còn khi người tạo rời
   đi. Đơn vị xếp link vào các nhóm.
-- **REST API**: Đơn vị cấp khóa API để phần mềm của mình tạo link và đổi đích. Khóa chỉ tác động lên
-  link của đơn vị mình. Có tài liệu OpenAPI và Swagger UI.
+- **REST API & MCP**: Đơn vị cấp khóa API để phần mềm của mình - hoặc trợ lý AI hỗ trợ Model
+  Context Protocol (MCP) - tạo link và đổi đích. Khóa chỉ tác động lên link của đơn vị mình. Có tài
+  liệu OpenAPI, Swagger UI và endpoint MCP tại `/api/mcp`.
 
 <br clear="right">
 
@@ -313,10 +314,12 @@ agent.
 
 3. Deploy. Thiếu một trong ba thứ trên thì lượt mở vẫn ghi thẳng vào D1.
 
-## 🔌 API
+## 🔌 API & MCP
 
-Tài liệu dùng thử ngay trên trình duyệt ở **`/app/api-docs`** (Swagger UI, không cần đăng nhập).
-Danh sách đầy đủ các route và ví dụ: xem [README.md](README.md#-api).
+Tài liệu dùng thử ngay trên trình duyệt ở **`/app/api-docs`** (Swagger UI, không cần đăng nhập), kèm
+địa chỉ và cấu hình mẫu cho **máy chủ MCP** tại **`/api/mcp`** dùng chung chính Khóa API đó
+(`Authorization: Bearer <khóa>`). Danh sách đầy đủ các route, công cụ MCP và ví dụ: xem
+[README.md](README.md#-api).
 
 ## 📚 Tài liệu
 

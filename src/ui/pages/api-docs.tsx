@@ -1,6 +1,7 @@
 import { ArrowLeftIcon, CircleAlertIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
+import { CopyButton } from "@/components/app";
 import { text } from "../i18n";
 import { organization } from "../organization";
 
@@ -13,6 +14,22 @@ const ApiDocsPage = () => {
   const mount = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const t = text().apiDocs;
+  const mcpUrl = `${window.location.origin}/api/mcp`;
+  const mcpSnippet = JSON.stringify(
+    {
+      mcpServers: {
+        linkstead: {
+          headers: {
+            Authorization: "Bearer <YOUR_API_KEY>"
+          },
+          type: "http",
+          url: mcpUrl
+        }
+      }
+    },
+    null,
+    2
+  );
 
   useEffect(() => {
     let current = true;
@@ -50,8 +67,25 @@ const ApiDocsPage = () => {
           <h1 className='font-semibold'>{t.title}</h1>
         </div>
       </header>
-      <div className='mx-auto max-w-5xl space-y-3 px-4 pt-4 text-sm'>
+      <div className='mx-auto max-w-5xl space-y-4 px-4 pt-4 text-sm'>
         <p>{t.intro}</p>
+        <section className='space-y-3 rounded-lg border bg-muted/20 p-4'>
+          <div className='flex flex-wrap items-start justify-between gap-2'>
+            <div className='space-y-1'>
+              <h2 className='font-semibold text-base'>{t.mcpTitle}</h2>
+              <p className='text-muted-foreground'>{t.mcpIntro}</p>
+            </div>
+            <CopyButton value={mcpSnippet} />
+          </div>
+          <p>
+            <span className='font-medium'>{t.mcpEndpoint}:</span>{" "}
+            <code className='break-all rounded bg-muted px-1.5 py-0.5 font-mono text-xs'>{mcpUrl}</code>
+          </p>
+          <div className='space-y-1'>
+            <p className='font-medium text-muted-foreground text-xs'>{t.mcpConfig}</p>
+            <pre className='overflow-x-auto rounded-md border bg-background p-3 font-mono text-xs'>{mcpSnippet}</pre>
+          </div>
+        </section>
         {failed && (
           <p className='flex items-center gap-2 text-destructive'>
             <CircleAlertIcon className='size-4' />

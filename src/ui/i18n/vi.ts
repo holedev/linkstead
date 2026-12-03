@@ -147,6 +147,11 @@ const vi: Messages = {
     failed: "Không tải được trang tài liệu. Bản mô tả API vẫn có ở",
     intro:
       "Cần một Khóa API do Quản lý đơn vị cấp trong mục Khóa API. Bấm Authorize và dán khóa vào để thử từng lệnh ngay trên trang này - các lệnh thử là thật, tác động lên link thật của đơn vị.",
+    mcpConfig: "Cấu hình mẫu",
+    mcpEndpoint: "Địa chỉ MCP",
+    mcpIntro:
+      "Kết nối trợ lý AI hỗ trợ Model Context Protocol (MCP) qua HTTP bằng chính Khóa API đó. Trợ lý chỉ làm đúng 6 thao tác trên các link của đơn vị cấp khóa.",
+    mcpTitle: "Máy chủ MCP",
     title: "Tài liệu API"
   },
   bulk: {
@@ -318,6 +323,7 @@ const vi: Messages = {
     issuedOn: (date) => `Cấp ngày ${date}`,
     issueFor: (unit) => `Cấp khóa API cho ${unit}`,
     lead: "Khóa cho phép một ứng dụng tạo link, đổi đích, tắt, bật và xem link của đơn vị này, không phải của đơn vị khác.",
+    mcpWith: "Với ứng dụng hỗ trợ MCP, trỏ về địa chỉ:",
     name: "Tên khóa",
     namePlaceholder: "CRM của Tạp chí",
     none: "Đơn vị chưa có khóa nào.",
