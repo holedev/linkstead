@@ -4,3 +4,7 @@ allowBuilds:
   '@scarf/scarf': false
   esbuild: true
   workerd: true
+
+overrides:
+  # drizzle-kit still loads @esbuild-kit/core-utils, which pins esbuild 0.18 (GHSA-67mh-4wv8-2f99).
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
